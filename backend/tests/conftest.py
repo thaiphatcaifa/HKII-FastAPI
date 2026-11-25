@@ -25,6 +25,7 @@ def resolve_test_database_url(test_url: str | None, main_url: str | None) -> str
 os.environ["DATABASE_URL"] = resolve_test_database_url(os.environ.get("TEST_DATABASE_URL"), os.environ.get("DATABASE_URL"))
 os.environ["APP_ENV"] = "dev"
 os.environ["GEMINI_API_KEY"] = ""
+os.environ["GEMINI_MODEL"] = "gemini-test"  # đúng một model, kể cả khi .env của máy liệt kê thêm model dự phòng
 os.environ["SEED_ON_START"] = "false"
 os.environ["SEED_PASSWORD"] = "Hkii@12345"  # không phụ thuộc .env của máy đang chạy test
 os.environ["SECRET_KEY"] = "test-secret"
