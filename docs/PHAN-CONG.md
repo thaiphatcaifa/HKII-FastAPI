@@ -8,6 +8,8 @@
 > Cập nhật 05/11/2026: điền thành viên và ngày hạn, đánh dấu việc đã xong theo code và lịch sử commit hiện tại. Repo nộp bài chuyển sang `thaiphatcaifa/HKII-FastAPI`.
 >
 > Cập nhật 17/11/2026: La Vĩ Quyền làm lại toàn bộ giao diện từ 14 đến 15/11 (nhánh `feature/cai-thien-giao-dien`, 13 commit, 29 file trong `frontend/`), gộp vào `main` bằng pull request #1 ngày 17/11. Thái Phát chốt code trên nhánh `feature/chot-truoc-nop`: xóa lớp trống, sửa và xóa học phí chưa đóng, độ phủ test 98%, healthcheck Docker, dữ liệu mẫu cho demo, manifest Kubernetes.
+>
+> Cập nhật 29/11/2026: La Vĩ Quyền thêm khóa và model Gemini dự phòng, tự chuyển khi gặp lỗi (nhánh `feature/gemini-du-phong`, pull request #4 gộp vào `main` ngày 25/11), kèm `test_gemini_failover.py` 25 test.
 
 ## 1. Thành viên
 
@@ -22,7 +24,7 @@
 |---|---|---|
 | Module | 1. Đăng nhập, phân quyền<br>2. Lớp học<br>3. Điểm danh, điểm số, báo cáo | 4. Học phí<br>5. AI Coach<br>+ AI hỗ trợ giáo viên (cảnh báo rủi ro, nhận xét học viên) |
 | Router và CRUD (`backend/app/`) | `routers/`: `auth`, `users` (kể cả nhập người dùng từ CSV), `classes`, `attendance`, `scores`, `reports`<br>`crud/`: `users`, `classes`, `attendance`, `scores` | `routers/`: `tuition`, `coach`, `ai`<br>`crud/`: `tuition`, `coach`, `ai_notes` |
-| Dịch vụ (`services/`) | `report.py` (pandas, Excel), `stats.py` (công thức chuyên cần dùng chung) | `gemini.py`, `coach.py` (Gemini, bộ nhận xét theo luật), `insights.py` (luật rủi ro), `insights_ai.py` (AI soạn nháp), `tuition_jobs.py` (tự đánh dấu học phí quá hạn, chạy nền) |
+| Dịch vụ (`services/`) | `report.py` (pandas, Excel), `stats.py` (công thức chuyên cần dùng chung) | `gemini.py` (gọi Gemini, khóa và model dự phòng), `coach.py` (bộ nhận xét theo luật), `insights.py` (luật rủi ro), `insights_ai.py` (AI soạn nháp), `tuition_jobs.py` (tự đánh dấu học phí quá hạn, chạy nền) |
 | Khung ứng dụng (`backend/app/`) | `deps.py` (kiểm tra quyền theo vai trò), `security.py` (JWT, băm mật khẩu), `db.py` | `main.py`, `config.py`, `errors.py`, `error_handlers.py` (mã lỗi thống nhất), `logging_config.py`, `pagination.py`, `params.py` |
 | Giao diện (`frontend/src/`) | `pages/`: `Login`, `Account`, `Dashboard`, `Classes`, `ClassDetail` (kể cả nút Xóa lớp), `Attendance`, `Grades`, `Users`<br>`auth.jsx` (trạng thái đăng nhập) | `pages/`: `Tuition` (kể cả sửa, xóa khoản chưa đóng), `Coach` (điểm tiêu chí, lỗi kèm câu sửa, biểu đồ tiến bộ), `NotFound` (404)<br>`components/AiTabs.jsx` (tab Cảnh báo, Nhận xét AI)<br>Thiết kế giao diện chung (làm lại 14 đến 15/11): `feedback.jsx` (thông báo, hộp xác nhận), `Tabs.jsx`, `Hero.jsx`, `charts.jsx`, `ThemePicker.jsx` + `theme.js` (3 bảng màu), `ErrorBoundary.jsx`, `tailwind.config.js` |
 | Hạ tầng | Thiết kế CSDL (`models.py`, 9 bảng), Alembic, CI kèm ngưỡng độ phủ 90%, manifest Kubernetes `k8s/` | `docker-compose.yml` (healthcheck do A thêm 17/11), `Dockerfile`, `nginx.conf`, `.env.example` |
@@ -50,7 +52,7 @@ Từ 14/11, B làm lại toàn bộ giao diện của cả hai phần (bảng m�
 
 ### 2.2. Test theo người
 
-Test đang nằm trong 8 file. Mỗi người chịu trách nhiệm giữ cho các test dưới đây luôn đạt và giải thích được chúng. Lần chạy ngày 17/11/2026: **120 test đạt**, độ phủ **98%**, trong Docker trên cả SQLite lẫn PostgreSQL (`docker compose run --rm --no-deps api python -m pytest -q --cov=app`).
+Test đang nằm trong 9 file. Mỗi người chịu trách nhiệm giữ cho các test dưới đây luôn đạt và giải thích được chúng. Lần chạy ngày 29/11/2026: **145 test đạt**, độ phủ **99%**, trong Docker trên cả SQLite lẫn PostgreSQL (`docker compose run --rm --no-deps api python -m pytest -q --cov=app`).
 
 | File | A | B |
 |---|---|---|
@@ -61,6 +63,7 @@ Test đang nằm trong 8 file. Mỗi người chịu trách nhiệm giữ cho c�
 | `test_config.py` | toàn bộ | |
 | `test_classes_delete.py` | toàn bộ (xóa lớp, 5 test) | |
 | `test_tuition_edit.py` | toàn bộ (sửa, xóa học phí, 6 test; A viết 17/11) | giải thích được vì thuộc module Học phí |
+| `test_gemini_failover.py` | | toàn bộ (25 test về khóa và model dự phòng của Gemini; B viết 22/11) |
 | `test_coverage.py` | điểm số, lớp theo vai trò, người dùng, liên kết phụ huynh, CSV lỗi, đổi mật khẩu, dữ liệu mẫu | tổng hợp và xuất Excel học phí, bộ soạn nhận xét theo luật |
 
 **Test mới:** A thêm vào `test_api.py` hoặc file theo chức năng (`test_classes_delete.py`); B thêm vào file của module mình (`test_coach.py`, `test_ai.py`, `test_tuition_edit.py`). Không thêm test mới vào `test_extra.py`. CI báo đỏ nếu độ phủ dưới 90%.

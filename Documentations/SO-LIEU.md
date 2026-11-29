@@ -1,6 +1,6 @@
 # SỐ LIỆU GỐC CỦA ĐỒ ÁN EduCenter (HKII, Nhóm 3)
 
-Sinh tự động bằng `scripts/so_lieu.py` lúc 17/11/2026 08:31 từ chính mã nguồn. Không sửa tay: muốn đổi số thì sửa code rồi chạy lại script.
+Sinh tự động bằng `scripts/so_lieu.py` lúc 29/11/2026 10:46 từ chính mã nguồn. Không sửa tay: muốn đổi số thì sửa code rồi chạy lại script.
 Mọi con số trong README, docs, Documentation, Installation Guide, User Guide và slide phải khớp file này (kiểm bằng `scripts/kiem_tra_so_lieu.py`).
 
 ## 1. Tóm tắt
@@ -13,9 +13,9 @@ Mọi con số trong README, docs, Documentation, Installation Guide, User Guide
 | Số bảng CSDL | **9** | metadata của `backend/app/models.py` |
 | Tổng số cột | **67** | như trên |
 | Số migration Alembic | **3** | `backend/alembic/versions/` |
-| Số test | **120** đạt / 120 test, 0 lỗi | `pytest`, chạy ngày 2026-11-17 |
-| Độ phủ test | **98.13%** (làm tròn 98%), 2027 lệnh, thiếu 38 | `pytest-cov` |
-| Số file test | **8** | `backend/tests/` |
+| Số test | **145** đạt / 145 test, 0 lỗi | `pytest`, chạy ngày 2026-11-29 |
+| Độ phủ test | **98.52%** (làm tròn 99%), 2096 lệnh, thiếu 31 | `pytest-cov` |
+| Số file test | **9** | `backend/tests/` |
 | Số route giao diện | **11** | `frontend/src/App.jsx` |
 | Số trang (pages) | **11** | `frontend/src/pages/` |
 | Số thành phần (components) | **10** | `frontend/src/components/` |
@@ -225,7 +225,7 @@ Migration (3): `0001_initial_schema.py`, `0002_ai_notes.py`, `0003_coach_analysi
 
 ## 4. Test
 
-Lần chạy: `120 passed, 1 warning in 153.38s (0:02:33)` (ngày 2026-11-17).
+Lần chạy: `145 passed, 1 warning in 161.72s (0:02:41)` (ngày 2026-11-29).
 
 | File test | Số test |
 |---|---|
@@ -236,8 +236,9 @@ Lần chạy: `120 passed, 1 warning in 153.38s (0:02:33)` (ngày 2026-11-17).
 | `test_config.py` | 13 |
 | `test_coverage.py` | 19 |
 | `test_extra.py` | 19 |
+| `test_gemini_failover.py` | 25 |
 | `test_tuition_edit.py` | 6 |
-| **Tổng** | **120** |
+| **Tổng** | **145** |
 
 Độ phủ từng file (`backend/app/`):
 
@@ -278,13 +279,13 @@ Lần chạy: `120 passed, 1 warning in 153.38s (0:02:33)` (ngày 2026-11-17).
 | `seed.py` | 95.2% |
 | `services/__init__.py` | 100.0% |
 | `services/coach.py` | 93.9% |
-| `services/gemini.py` | 85.1% |
+| `services/gemini.py` | 100.0% |
 | `services/insights.py` | 100.0% |
 | `services/insights_ai.py` | 100.0% |
 | `services/report.py` | 95.7% |
 | `services/stats.py` | 100.0% |
 | `services/tuition_jobs.py` | 90.0% |
-| **Tổng** | **98.13%** |
+| **Tổng** | **98.52%** |
 
 ## 5. Giao diện
 
@@ -384,7 +385,7 @@ JavaScript (`frontend/package.json`, bản cài thật theo `package-lock.json`)
   "migrations": 3
  },
  "tests": {
-  "collected": 120,
+  "collected": 145,
   "per_file": {
    "test_ai.py": 17,
    "test_api.py": 24,
@@ -393,15 +394,16 @@ JavaScript (`frontend/package.json`, bản cài thật theo `package-lock.json`)
    "test_config.py": 13,
    "test_coverage.py": 19,
    "test_extra.py": 19,
+   "test_gemini_failover.py": 25,
    "test_tuition_edit.py": 6
   },
-  "passed": 120,
+  "passed": 145,
   "failed": 0,
-  "run_line": "120 passed, 1 warning in 153.38s (0:02:33)",
-  "coverage_percent": 98.13,
-  "coverage_rounded": 98,
-  "statements": 2027,
-  "missing": 38,
+  "run_line": "145 passed, 1 warning in 161.72s (0:02:41)",
+  "coverage_percent": 98.52,
+  "coverage_rounded": 99,
+  "statements": 2096,
+  "missing": 31,
   "coverage_files": {
    "__init__.py": 100.0,
    "config.py": 100.0,
@@ -438,14 +440,14 @@ JavaScript (`frontend/package.json`, bản cài thật theo `package-lock.json`)
    "seed.py": 95.2,
    "services/__init__.py": 100.0,
    "services/coach.py": 93.9,
-   "services/gemini.py": 85.1,
+   "services/gemini.py": 100.0,
    "services/insights.py": 100.0,
    "services/insights_ai.py": 100.0,
    "services/report.py": 95.7,
    "services/stats.py": 100.0,
    "services/tuition_jobs.py": 90.0
   },
-  "run_date": "2026-11-17"
+  "run_date": "2026-11-29"
  },
  "frontend": {
   "route_count": 11,

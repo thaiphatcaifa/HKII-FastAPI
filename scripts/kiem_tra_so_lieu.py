@@ -31,6 +31,8 @@ NGOAI_LE = [
     ("92% lên", "mô tả mức độ phủ trước khi chốt"),
     ("18 slide", "bản slide cũ 05/11/2026 giữ làm nguồn"),
     ("9 luồng giao diện và 90 test", "PHAN-CONG: lần chạy thử ngày 05/11/2026"),
+    ("final features, 120 tests", "Documentation: mốc chốt code ngày 17/11/2026"),
+    ("độ phủ test 98%, healthcheck", "PHAN-CONG: việc chốt code ngày 17/11/2026"),
 ]
 
 

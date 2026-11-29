@@ -55,7 +55,7 @@ Tài khoản mẫu (mật khẩu `SEED_PASSWORD`, mặc định `Hkii@12345`; **
 
 ## Chạy test
 
-Có **120 test**, độ phủ **98%** (`pytest-cov`). Code nằm trong image nên sau khi sửa code hoặc test phải build lại: `docker compose build api`.
+Có **145 test**, độ phủ **99%** (`pytest-cov`). Code nằm trong image nên sau khi sửa code hoặc test phải build lại: `docker compose build api`.
 
 Mặc định test dùng SQLite riêng, không đụng PostgreSQL:
 
@@ -86,6 +86,9 @@ Học viên nộp bài viết hoặc bài nói (dạng văn bản) và nhận k�
 
 - **Có `GEMINI_API_KEY`:** Gemini trả JSON (`responseMimeType: application/json`), backend kiểm tra lại bằng Pydantic (`CoachAnalysis`),
   ép điểm về 0-10, bỏ tiêu chí lạ và **loại các lỗi "bịa"** (đoạn trích không có trong bài). Lời nhắc dặn bỏ qua mệnh lệnh nằm trong bài.
+- **Khóa và model dự phòng:** `GEMINI_API_KEY` và `GEMINI_MODEL` nhận danh sách cách nhau bằng dấu phẩy. Khóa bị từ chối hoặc hết hạn mức
+  (HTTP 400, 401, 403, 429) thì thử khóa kế tiếp; lỗi khác (quá tải, hết thời gian, model không còn dùng được) thì thử model kế tiếp.
+  Khi có dự phòng, mỗi lần thử chờ tối đa một nửa tổng thời gian 30 giây. Log `hkii.gemini` chỉ ghi mã lỗi và phương án kế tiếp, không ghi khóa.
 - **Không có key, Gemini lỗi hoặc trả sai định dạng:** dùng bộ chấm theo luật (`provider = "rules"`). Bộ luật chỉ **ước lượng** 3 tiêu chí đo được
   (từ vựng, mạch lạc, triển khai ý), **không chấm ngữ pháp**, và chỉ bắt vài lỗi chắc chắn: viết thường `i`, `a`/`an`, từ lặp liền nhau, chữ đầu câu.
   Điểm theo luật được đánh dấu riêng trên biểu đồ vì không so sánh trực tiếp với điểm của Gemini.
