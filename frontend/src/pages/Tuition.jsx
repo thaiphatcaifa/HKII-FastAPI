@@ -171,7 +171,7 @@ function TuitionList({ rows, nameOf, onPay, onEdit, onDelete, busyId, emptyHint 
                 </td>
                 <td className="td text-slate-500">
                   {t.note || '—'}
-                  {t.status !== 'paid' && <div className="text-xs">Nội dung chuyển khoản: <b>{t.transfer_code}</b></div>}
+                  {t.status !== 'paid' && <div className="whitespace-nowrap text-xs">Mã CK: <b>{t.transfer_code}</b></div>}
                 </td>
                 {onPay && (
                   <td className="td text-right">

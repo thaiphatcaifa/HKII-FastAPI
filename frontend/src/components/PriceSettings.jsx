@@ -101,7 +101,7 @@ function PromoList({ promos, reload }) {
       <h3 className="font-semibold text-slate-900">Mã khuyến mãi</h3>
       <ul className="flex flex-wrap gap-2">
         {promos.map((p) => (
-          <li key={p.id} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm">
+          <li key={p.id} className="flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm">
             <b className="tabular-nums">{p.code}</b>
             <span className="text-slate-600">
               giảm {p.percent}%{p.description ? ` · ${p.description}` : ''}
