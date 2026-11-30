@@ -313,15 +313,29 @@ class TuitionSummary(BaseModel):
 class CoachIn(BaseModel):
     model_config = ConfigDict(
         json_schema_extra={
-            "examples": [{"kind": "writing", "text": "I like learning English because it helps me talk with many people."}]
+            "examples": [{"prompt_id": "t2-1", "text": "Some people think that sharing knowledge helps the economy."}]
         }
     )
 
-    kind: Literal["writing", "speaking"]
+    kind: Literal["writing"] = "writing"  # chỉ còn chấm bài viết (IELTS Writing Task 2)
+    prompt_id: str = Field(min_length=1, max_length=40)
     text: str = Field(min_length=20, max_length=4000)
 
 
-COACH_CRITERIA = ("grammar", "vocabulary", "coherence", "development")  # tiêu chí chấm, thang 0-10
+class WritingPromptOut(BaseModel):
+    id: str
+    title: str
+    question: str
+    sample: str | None = None  # bài mẫu để thử nhanh
+
+
+class WritingPromptsOut(BaseModel):
+    min_words: int
+    prompts: list[WritingPromptOut]
+
+
+# Khóa lưu trong CSDL. Với bài Task 2: development = TR, coherence = CC, vocabulary = LR, grammar = GRA.
+COACH_CRITERIA = ("grammar", "vocabulary", "coherence", "development")
 
 
 class CoachErrorItem(BaseModel):
@@ -333,10 +347,20 @@ class CoachErrorItem(BaseModel):
 class CoachAnalysis(BaseModel):
     """Kết quả chấm có cấu trúc. Dùng chung để kiểm tra dữ liệu Gemini trả về và để trả ra API."""
 
-    scores: dict[str, float]
+    scores: dict[str, float]  # band 4-9 (lượt Task 2) hoặc thang 10 (lượt cũ)
     errors: list[CoachErrorItem] = Field(default_factory=list)
     strengths: str = ""
     tips: list[str] = Field(default_factory=list)
+    # Chỉ có ở lượt chấm Task 2; lượt cũ để trống
+    framework: str | None = None  # "ielts_task2"
+    prompt_id: str | None = None
+    prompt_title: str | None = None
+    word_count: int | None = None
+    off_topic: bool = False
+    overview: str = ""
+    comments: dict[str, str] = Field(default_factory=dict)  # nhận xét theo tiêu chí
+    next_steps: dict[str, str] = Field(default_factory=dict)  # việc cần làm để lên band
+    evidence: dict[str, list[str]] = Field(default_factory=dict)  # trích dẫn làm căn cứ chấm
 
     @field_validator("scores")
     @classmethod
@@ -354,7 +378,7 @@ class CoachAnalysis(BaseModel):
     @field_validator("tips")
     @classmethod
     def _clean_tips(cls, value: list[str]) -> list[str]:
-        return [t.strip() for t in value if t and t.strip()][:3]
+        return [t.strip() for t in value if t and t.strip()][:4]
 
 
 class CoachOut(ORM):

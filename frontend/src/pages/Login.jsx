@@ -8,7 +8,7 @@ import { lang, switchLanguage, tx } from '../i18n'
 const FEATURES = [
   [CalendarCheck, tx('Điểm danh và điểm số'), tx('Ghi nhận từng buổi học, tổng hợp chuyên cần và điểm trung bình.')],
   [Wallet, tx('Học phí rõ ràng'), tx('Theo dõi khoản đã đóng, chưa đóng và quá hạn.')],
-  [Sparkles, 'AI Coach', tx('Nhận xét bài viết, bài nói tiếng Anh ngay trong hệ thống.')],
+  [Sparkles, 'AI Coach', tx('Chấm bài IELTS Writing Task 2 ngay trong hệ thống.')],
 ]
 
 const GRADIENT = 'bg-gradient-to-br from-brand-200 via-accent-100 to-brand-100'

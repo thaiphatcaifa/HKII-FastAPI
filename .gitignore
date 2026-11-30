@@ -24,5 +24,8 @@ admin.json
 .idea/
 .claude/settings.local.json
 TIEN-DO-CHOT-DO-AN.md
+
+# Tiêu chí và đề dùng riêng trên máy (ghi đè bản công khai), không đưa lên git
+backend/app/data/*.local.json
 .coverage
 htmlcov/

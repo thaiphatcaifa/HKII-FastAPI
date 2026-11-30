@@ -42,11 +42,15 @@ def create_session(
     return session
 
 
-def scored_history(db: Session, user_id: int, limit: int) -> list[CoachSession]:
-    """Các lượt có điểm gần nhất (tối đa `limit`), xếp từ cũ đến mới để vẽ biểu đồ."""
+def scored_history(db: Session, user_id: int, limit: int, framework: str) -> list[CoachSession]:
+    """Các lượt có điểm gần nhất (tối đa `limit`) của một thang chấm, xếp từ cũ đến mới để vẽ biểu đồ."""
     query = (
         select(CoachSession)
-        .where(CoachSession.user_id == user_id, CoachSession.overall.is_not(None))
+        .where(
+            CoachSession.user_id == user_id,
+            CoachSession.overall.is_not(None),
+            CoachSession.analysis["framework"].as_string() == framework,  # không trộn band 9 với thang 10 cũ
+        )
         .order_by(CoachSession.created_at.desc(), CoachSession.id.desc())
         .limit(limit)
     )

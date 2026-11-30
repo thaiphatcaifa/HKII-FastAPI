@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
     coach_daily_limit: int = 20
+    # Cho phép file app/data/writing_task2.local.json (nếu có) ghi đè tiêu chí và đề công khai
+    writing_local_override: bool = True
     # Nhận xét học viên + gợi ý hành động: số lượt AI mỗi giáo viên được dùng trong một ngày (tính theo UTC)
     ai_daily_limit: int = 30
 

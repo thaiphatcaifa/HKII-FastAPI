@@ -173,7 +173,7 @@ export default function Layout() {
                 <Sparkles className="h-[18px] w-[18px]" />
               </div>
               <div className="relative mt-3 font-display text-sm font-bold text-slate-900">{tx('Luyện cùng AI Coach')}</div>
-              <div className="relative mt-0.5 text-xs leading-snug text-slate-600">{tx('Chấm bài viết, bài nói theo từng tiêu chí.')}</div>
+              <div className="relative mt-0.5 text-xs leading-snug text-slate-600">{tx('Chấm bài IELTS Writing Task 2 theo từng tiêu chí.')}</div>
               <ArrowRight className="absolute bottom-4 right-4 h-4 w-4 text-brand-700 transition group-hover:translate-x-0.5" />
             </Link>
           </div>

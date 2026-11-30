@@ -200,9 +200,10 @@ async def generate_text_async(prompt: str, timeout: float = 30, generation_confi
                     raise
 
 
-def generate_json(prompt: str, timeout: float = 30):
+def generate_json(prompt: str, timeout: float = 30, generation_config: dict | None = None):
     """Yêu cầu Gemini trả JSON (responseMimeType). Nơi gọi phải kiểm tra lại cấu trúc bằng Pydantic."""
-    text = _post(prompt, {"responseMimeType": "application/json", "temperature": 0.3}, timeout)
+    config = {"responseMimeType": "application/json", "temperature": 0.3, **(generation_config or {})}
+    text = _post(prompt, config, timeout)
     if text.startswith("```"):  # phòng khi mô hình vẫn bọc trong khối mã
         text = text.strip("`").removeprefix("json").strip()
     return json.loads(text)
