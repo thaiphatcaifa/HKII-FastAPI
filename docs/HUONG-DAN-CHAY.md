@@ -96,7 +96,7 @@ docker compose run --rm --no-deps -e TEST_DATABASE_URL=postgresql+psycopg://hkii
 - Lệnh trên dùng mật khẩu mặc định khi **không có** file `.env`. Nếu đã chép `.env.example` thành `.env` thì thay `hkii_dev` bằng giá trị `POSTGRES_PASSWORD` trong `.env` (file mẫu là `doi_mat_khau_nay`), và đổi cả `POSTGRES_USER` nếu đã sửa.
 - Mỗi test xóa và tạo lại toàn bộ bảng, nên `conftest.py` từ chối chạy nếu tên CSDL không có chữ `test` hoặc URL trùng `DATABASE_URL`.
 
-Kết quả mong đợi ở cả hai lệnh: `165 passed`, độ phủ tổng 98%. Mỗi lần chạy mất khoảng 5 đến 10 phút vì băm mật khẩu bcrypt cho dữ liệu mẫu ở mỗi test.
+Kết quả mong đợi ở cả hai lệnh: `169 passed`, độ phủ tổng 98%. Mỗi lần chạy mất khoảng 5 đến 10 phút vì băm mật khẩu bcrypt cho dữ liệu mẫu ở mỗi test.
 
 **CI:** `.github/workflows/ci.yml` chạy mỗi lần push và pull request: pytest trên SQLite, pytest trên PostgreSQL (service container), cả hai kèm `--cov=app --cov-fail-under=90` (độ phủ dưới 90% thì CI báo đỏ), `npm ci` và `npm run build`.
 
@@ -233,13 +233,13 @@ mở sẵn 2 tab trình duyệt (http://localhost:8080 và http://localhost:8000
 |---|---|---|
 | 0:00 đến 0:40 | Mở `docker compose ps` cho thấy 3 container `db`, `api` (healthy), `web`; mở http://localhost:8080 | "Hệ thống gồm 3 container: PostgreSQL, FastAPI, React sau nginx. API có healthcheck, giao diện chỉ bật khi API đã sẵn sàng." |
 | 0:40 đến 1:40 | Đăng nhập **`admin`**. Trang **Tổng quan**: số lớp, học viên, học phí, biểu đồ tròn tỷ lệ đã thu. Mở **Lớp học** → lớp **IELTS-A1** → bấm **Xóa lớp** → **Xóa lớp** trong hộp xác nhận | "Lớp còn học viên, điểm danh, điểm số nên máy chủ trả 409 kèm lý do, giao diện hiện thông báo đỏ. Chỉ lớp trống mới xóa được." |
-| 1:40 đến 2:40 | **Học phí**: lọc **Quá hạn**; bấm bút chì ở một khoản chưa đóng, đổi số tiền → **Lưu thay đổi**; bấm **Ghi nhận đã đóng** ở một khoản khác | "Học phí chỉ admin quản lý. Khoản chưa đóng thì sửa hoặc xóa được; khoản đã đóng là chứng từ nên không có nút sửa, xóa, gọi API cũng bị 409." |
+| 1:40 đến 2:40 | **Học phí**: lọc **Quá hạn**; bấm bút chì ở một khoản chưa đóng, đổi hạn đóng → **Lưu thay đổi**; bấm **Ghi nhận đã đóng** ở một khoản khác | "Học phí chỉ admin quản lý. Khoản chưa đóng thì sửa hoặc xóa được; khoản đã đóng là chứng từ nên không có nút sửa, xóa, gọi API cũng bị 409." |
 | 2:40 đến 3:40 | Đăng xuất, đăng nhập **`gv.lan`**. Mở **IELTS-A1** → tab **Điểm danh** → đổi 1 học viên sang "Vắng" → **Lưu điểm danh** | "Giáo viên chỉ thấy 2 lớp mình phụ trách. Lưu lại cùng một ngày sẽ cập nhật chứ không tạo trùng." |
 | 3:40 đến 4:30 | Tab **Điểm số** → **Thêm điểm**. Tab **Báo cáo** → **Xuất Excel** | "Báo cáo tính bằng Python (pandas) từ PostgreSQL: chuyên cần và điểm trung bình thang 10." |
 | 4:30 đến 5:30 | Tab **Cảnh báo**: đủ 3 mức Rủi ro cao, Rủi ro trung bình, Ổn định; bấm **Gợi ý hành động** ở học viên rủi ro cao | "Mức rủi ro tính bằng luật nên giải thích được từng lý do; AI chỉ gợi ý 3 hành động và không nhận tên học viên." |
 | 5:30 đến 6:20 | Đăng xuất, đăng nhập **`ph.an`** → **Tổng quan** có thẻ nhận xét giáo viên đã công bố; xem **Chuyên cần**, **Điểm số**, **Học phí** của con | "Phụ huynh chỉ xem được con mình và chỉ thấy nhận xét đã được giáo viên duyệt, công bố." |
-| 6:20 đến 7:20 | Đăng nhập **`hv01`** → **AI Coach**: dán đoạn văn có vài lỗi (ví dụ `i like a apple. I read the the book.`) → **Chấm bài** | "Kết quả có điểm từng tiêu chí và lỗi kèm câu sửa. Có Gemini thì Gemini chấm; không có key hoặc lỗi thì tự chuyển sang bộ luật. Giới hạn 20 lượt/ngày." |
-| 7:20 đến 8:00 | Trang **Tài khoản** → đổi bảng màu **Xanh biển**; mở http://localhost:8000/docs, bấm thử `/health` | "Giao diện có 3 bảng màu lưu trên trình duyệt. API tự sinh tài liệu OpenAPI, tổng cộng 65 API. Backend có 165 test tự động, độ phủ 98%, chạy trên cả SQLite và PostgreSQL." |
+| 6:20 đến 7:20 | Đăng nhập **`hv01`** → **AI Coach**: chọn **Đề 1** → **Dùng bài mẫu để thử** → **Chấm bài** | "Bài IELTS Writing Task 2 được chấm band 4-9 theo 4 tiêu chí, kèm dẫn chứng và lỗi cần sửa. Có AI thì AI chấm; không có key hoặc lỗi thì tự chuyển sang bộ luật. Giới hạn 20 lượt/ngày." |
+| 7:20 đến 8:00 | Trang **Tài khoản** → đổi bảng màu **Xanh biển**; mở http://localhost:8000/docs, bấm thử `/health` | "Giao diện có 3 bảng màu lưu trên trình duyệt. API tự sinh tài liệu OpenAPI, tổng cộng 66 API. Backend có 169 test tự động, độ phủ 98%, chạy trên cả SQLite và PostgreSQL." |
 
 **Demo mở rộng (nếu còn thời gian): quy trình nhận xét AI.** Đăng nhập **`gv.lan`**, mở lớp **IELTS-A1**:
 
@@ -317,20 +317,20 @@ API không giữ trạng thái (xác thực bằng JWT), nên có thể chạy n
 Deployment có liveness/readiness gọi `/health`, PostgreSQL dùng PVC, mật khẩu nằm trong Secret. PostgreSQL có thể chuyển sang dịch vụ quản lý.
 
 **AI Coach hoạt động ra sao?**
-Gửi bài viết/bài nói (dạng văn bản) lên `/coach/feedback` và nhận về điểm 0-10 cho 4 tiêu chí (ngữ pháp, từ vựng, mạch lạc, triển khai ý),
-danh sách lỗi kèm câu sửa và 2 gợi ý. Nếu có `GEMINI_API_KEY` thì Gemini chấm và trả JSON; nếu không có hoặc lỗi thì dùng bộ chấm theo luật.
-Mỗi lượt được lưu trong bảng `coach_sessions` (cột `analysis` dạng JSON và `overall`), mỗi người tối đa 20 lượt/ngày; `/coach/progress` trả điểm tổng theo thời gian để vẽ biểu đồ.
+Học viên chọn đề IELTS Writing Task 2, gửi bài lên `/coach/feedback` và nhận band 4-9 cho TR, CC, LR, GRA, nhận xét, dẫn chứng và lỗi kèm câu sửa.
+Band tổng là trung bình làm tròn xuống tới 0.5. Nếu có `GEMINI_API_KEY` thì Gemini chấm theo tiêu chí đi kèm đề và trả JSON; nếu không có hoặc lỗi thì dùng bộ chấm theo luật.
+Mỗi lượt được lưu trong bảng `coach_sessions` (cột `analysis` dạng JSON và `overall`), mỗi người tối đa 20 lượt/ngày; `/coach/progress` trả band tổng theo thời gian để vẽ biểu đồ.
 
 **Làm sao tin được kết quả Gemini trả về?**
-Không tin mù quáng: backend kiểm tra bằng Pydantic (`CoachAnalysis`), ép điểm về 0-10, bỏ tiêu chí lạ, và loại mọi "lỗi" có đoạn trích không nằm trong bài của học viên
-(chống Gemini bịa). Nếu JSON hỏng hoặc thiếu điểm thì tự rơi về bộ chấm theo luật. Lời nhắc cũng dặn bỏ qua mệnh lệnh nằm trong bài để giảm rủi ro "prompt injection".
+Không tin mù quáng: backend kiểm tra bằng Pydantic, buộc đủ 4 tiêu chí, đưa band về khoảng 4-9, tự tính band tổng, và loại mọi trích dẫn không nằm trong bài của học viên
+(chống Gemini bịa). Nếu JSON hỏng hoặc thiếu tiêu chí thì tự rơi về bộ chấm theo luật. Lời nhắc cũng dặn bỏ qua mệnh lệnh nằm trong bài để giảm rủi ro "prompt injection".
 
 **Bộ chấm theo luật chấm được gì, không chấm được gì?**
-Chỉ ước lượng từ vựng (độ đa dạng, từ lặp), mạch lạc (độ dài câu, từ nối) và triển khai ý (số từ); **không chấm ngữ pháp** vì luật không hiểu được ngữ pháp.
-Nó chỉ báo vài lỗi gần như chắc chắn: viết thường `i`, `a`/`an`, từ lặp liền nhau, chữ đầu câu. Điểm theo luật được tô màu khác trên biểu đồ để không bị nhầm với điểm của Gemini.
+Chỉ ước lượng TR (số từ, số đoạn, từ khóa của đề), CC (số đoạn, từ nối) và LR (độ đa dạng, từ lặp), trong khoảng band 4-6 vì đếm được thì không đủ căn cứ cho cao hơn;
+**không chấm ngữ pháp**. Nó chỉ báo vài lỗi gần như chắc chắn: viết thường `i`, `a`/`an`, từ lặp liền nhau, chữ đầu câu. Điểm theo luật được tô màu khác trên biểu đồ để không bị nhầm với điểm AI.
 
 **AI hỗ trợ giáo viên khác AI Coach ở điểm nào?**
-AI Coach dành cho học viên luyện viết/nói. Phần mới dành cho giáo viên và gồm hai tính năng, cùng dùng lớp `services/gemini.py`:
+AI Coach dành cho học viên luyện viết IELTS Task 2. Phần mới dành cho giáo viên và gồm hai tính năng, cùng dùng lớp `services/gemini.py`:
 (1) *Cảnh báo rủi ro*: mức rủi ro tính bằng luật từ chuyên cần và điểm số (`services/insights.py`) nên giải thích được lý do; AI chỉ gợi ý 3 hành động.
 (2) *Nhận xét học viên*: AI soạn nháp, giáo viên sửa rồi công bố; học viên/phụ huynh chỉ đọc bản đã công bố (`ai_notes.status`).
 

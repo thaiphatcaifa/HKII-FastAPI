@@ -21,11 +21,11 @@ Database + Cloud Functions) bằng **FastAPI**, **PostgreSQL** và **Docker**. P
 | 2 | Lớp học và học viên | `/classes`, `/classes/{id}` (xem, sửa, xóa lớp trống), `/classes/{id}/students` |
 | 3 | Điểm danh và điểm số (+ báo cáo) | `/attendance/batch`, `/attendance/summary/{id}`, `/scores`, `/reports/class/{id}/summary`, `/reports/class/{id}/export.xlsx` |
 | 4 | Học phí | `/tuition`, `/tuition/{id}` (sửa, xóa khoản chưa đóng), `/tuition/{id}/pay`, `/tuition/mark-overdue`, `/tuition/summary`, `/tuition/prices`, `/tuition/promos`, `/tuition/quote`, `/tuition/bank-notices`, `/tuition/reconcile` |
-| 5 | AI Coach (chấm theo tiêu chí, sửa lỗi, theo dõi tiến bộ) | `/coach/feedback`, `/coach/history`, `/coach/progress` |
+| 5 | AI Coach (chấm IELTS Writing Task 2, sửa lỗi, theo dõi tiến bộ) | `/coach/prompts`, `/coach/feedback`, `/coach/history`, `/coach/progress` |
 | + | AI hỗ trợ giáo viên (cảnh báo rủi ro + nhận xét học viên) | `/ai/risk`, `/ai/risk/advice`, `/ai/reviews`, `/ai/reviews/manual`, `/ai/reviews/{id}/publish`, `/ai/status` |
 | + | Email nhắc việc giáo viên (quét 07:00) | `/notifications/teacher-digest`, `/notifications/emails` |
 
-Tổng cộng **65 API** trên 49 đường dẫn (đếm từ OpenAPI `/openapi.json`): tuition 16, ai 10, classes 9, users 9, scores 5, auth 4, attendance 3, coach 3, reports 3, notifications 2, system 1.
+Tổng cộng **66 API** trên 50 đường dẫn (đếm từ OpenAPI `/openapi.json`): tuition 16, ai 10, classes 9, users 9, scores 5, auth 4, attendance 3, coach 4, reports 3, notifications 2, system 1.
 
 Vai trò: `admin`, `teacher`, `student`, `parent`. Quyền được kiểm tra ở `backend/app/deps.py`
 (thay cho `database.rules.json` của Firebase).
@@ -56,7 +56,7 @@ Tài khoản mẫu (mật khẩu `SEED_PASSWORD`, mặc định `Hkii@12345`; **
 
 ## Chạy test
 
-Có **165 test**, độ phủ **98%** (`pytest-cov`). Code nằm trong image nên sau khi sửa code hoặc test phải build lại: `docker compose build api`.
+Có **169 test**, độ phủ **98%** (`pytest-cov`). Code nằm trong image nên sau khi sửa code hoặc test phải build lại: `docker compose build api`.
 
 Mặc định test dùng SQLite riêng, không đụng PostgreSQL:
 
@@ -81,12 +81,18 @@ Lệnh trên dùng mật khẩu mặc định khi **không có** file `.env`. N�
 
 ## AI Coach
 
-Học viên nộp bài viết hoặc bài nói (dạng văn bản) và nhận kết quả **có cấu trúc** (`POST /coach/feedback`):
-điểm 0-10 cho từng tiêu chí (ngữ pháp, từ vựng, mạch lạc, triển khai ý), điểm tổng, danh sách lỗi kèm câu sửa và 2 gợi ý.
-Điểm tổng của các lượt được lưu để vẽ **biểu đồ tiến bộ** (`GET /coach/progress`, trang AI Coach).
+Học viên chọn một đề **IELTS Writing Task 2** (`GET /coach/prompts`), nộp bài viết và nhận kết quả **có cấu trúc**
+(`POST /coach/feedback`): band 4-9 cho 4 tiêu chí TR, CC, LR, GRA; band tổng là trung bình làm tròn **xuống** tới 0.5;
+nhận xét và dẫn chứng từng tiêu chí, việc cần làm để lên band, danh sách lỗi kèm câu sửa.
+Band tổng của các lượt Task 2 được lưu để vẽ **biểu đồ tiến bộ** (`GET /coach/progress`, trang AI Coach).
 
-- **Có `GEMINI_API_KEY`:** Gemini trả JSON (`responseMimeType: application/json`), backend kiểm tra lại bằng Pydantic (`CoachAnalysis`),
-  ép điểm về 0-10, bỏ tiêu chí lạ và **loại các lỗi "bịa"** (đoạn trích không có trong bài). Lời nhắc dặn bỏ qua mệnh lệnh nằm trong bài.
+- **Đề và tiêu chí** nằm ở `backend/app/data/writing_task2.json`. Muốn dùng đề, tiêu chí riêng thì tạo
+  `writing_task2.local.json` cạnh đó (git bỏ qua), các mục trong file này ghi đè bản công khai; rồi build lại image.
+- **Có `GEMINI_API_KEY`:** Gemini trả JSON (`responseMimeType: application/json`), backend kiểm tra lại bằng Pydantic: đủ 4 tiêu chí,
+  band đưa về khoảng 4-9, band tổng do hệ thống tự tính, **loại trích dẫn "bịa"** (đoạn không có trong bài). Lời nhắc đặt đề và bài giữa
+  dòng phân cách ngẫu nhiên và dặn bỏ qua mệnh lệnh nằm trong bài.
+- **Không có khóa hoặc AI lỗi:** bộ chấm theo luật chỉ ước lượng TR, CC, LR trong khoảng band 4-6 (số từ, số đoạn, từ nối, từ khóa của đề,
+  từ lặp), **không chấm ngữ pháp**.
 - **Khóa và model dự phòng:** `GEMINI_API_KEY` và `GEMINI_MODEL` nhận danh sách cách nhau bằng dấu phẩy. Khóa bị từ chối hoặc hết hạn mức
   (HTTP 400, 401, 403, 429) thì thử khóa kế tiếp; lỗi khác (quá tải, hết thời gian, model không còn dùng được) thì thử model kế tiếp.
   Khi có dự phòng, mỗi lần thử chờ tối đa một nửa tổng thời gian 30 giây. Log `hkii.gemini` chỉ ghi mã lỗi và phương án kế tiếp, không ghi khóa.

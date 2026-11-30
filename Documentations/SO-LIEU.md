@@ -1,6 +1,6 @@
 # SỐ LIỆU GỐC CỦA ĐỒ ÁN EduCenter (HKII, Nhóm 3)
 
-Sinh tự động bằng `scripts/so_lieu.py` lúc 30/11/2026 19:55 từ chính mã nguồn. Không sửa tay: muốn đổi số thì sửa code rồi chạy lại script.
+Sinh tự động bằng `scripts/so_lieu.py` lúc 30/11/2026 20:53 từ chính mã nguồn. Không sửa tay: muốn đổi số thì sửa code rồi chạy lại script.
 Mọi con số trong README, docs, Documentation, Installation Guide, User Guide và slide phải khớp file này (kiểm bằng `scripts/kiem_tra_so_lieu.py`).
 
 ## 1. Tóm tắt
@@ -8,13 +8,13 @@ Mọi con số trong README, docs, Documentation, Installation Guide, User Guide
 | Chỉ số | Giá trị | Nguồn |
 |---|---|---|
 | Repo | https://github.com/thaiphatcaifa/HKII-FastAPI | |
-| Số API (thao tác HTTP) | **65** | `/openapi.json`, không tính /docs, /redoc, /openapi.json |
-| Số đường dẫn API | **49** | như trên |
+| Số API (thao tác HTTP) | **66** | `/openapi.json`, không tính /docs, /redoc, /openapi.json |
+| Số đường dẫn API | **50** | như trên |
 | Số bảng CSDL | **13** | metadata của `backend/app/models.py` |
 | Tổng số cột | **99** | như trên |
 | Số migration Alembic | **6** | `backend/alembic/versions/` |
-| Số test | **165** đạt / 165 test, 0 lỗi | `pytest`, chạy ngày 2026-11-30 |
-| Độ phủ test | **97.78%** (làm tròn 98%), 2704 lệnh, thiếu 60 | `pytest-cov` |
+| Số test | **169** đạt / 169 test, 0 lỗi | `pytest`, chạy ngày 2026-11-30 |
+| Độ phủ test | **98.07%** (làm tròn 98%), 2797 lệnh, thiếu 54 | `pytest-cov` |
 | Số file test | **11** | `backend/tests/` |
 | Số route giao diện | **12** | `frontend/src/App.jsx` |
 | Số trang (pages) | **12** | `frontend/src/pages/` |
@@ -31,12 +31,12 @@ Mọi con số trong README, docs, Documentation, Installation Guide, User Guide
 | users | 9 |
 | scores | 5 |
 | auth | 4 |
+| coach | 4 |
 | attendance | 3 |
-| coach | 3 |
 | reports | 3 |
 | notifications | 2 |
 | system | 1 |
-| **Tổng** | **65** |
+| **Tổng** | **66** |
 
 Danh sách đầy đủ:
 
@@ -71,42 +71,43 @@ Danh sách đầy đủ:
 | 27 | coach | POST | `/coach/feedback` |
 | 28 | coach | GET | `/coach/history` |
 | 29 | coach | GET | `/coach/progress` |
-| 30 | notifications | GET | `/notifications/emails` |
-| 31 | notifications | POST | `/notifications/teacher-digest` |
-| 32 | reports | GET | `/reports/class/{class_id}/export.xlsx` |
-| 33 | reports | GET | `/reports/class/{class_id}/summary` |
-| 34 | reports | GET | `/reports/tuition/export.xlsx` |
-| 35 | scores | GET | `/scores` |
-| 36 | scores | POST | `/scores` |
-| 37 | scores | GET | `/scores/student/{student_id}/summary` |
-| 38 | scores | PATCH | `/scores/{score_id}` |
-| 39 | scores | DELETE | `/scores/{score_id}` |
-| 40 | system | GET | `/health` |
-| 41 | tuition | GET | `/tuition` |
-| 42 | tuition | POST | `/tuition` |
-| 43 | tuition | GET | `/tuition/bank-notices` |
-| 44 | tuition | POST | `/tuition/bank-notices` |
-| 45 | tuition | POST | `/tuition/mark-overdue` |
-| 46 | tuition | GET | `/tuition/prices` |
-| 47 | tuition | PUT | `/tuition/prices/{class_id}` |
-| 48 | tuition | GET | `/tuition/promos` |
-| 49 | tuition | POST | `/tuition/promos` |
-| 50 | tuition | PATCH | `/tuition/promos/{promo_id}` |
-| 51 | tuition | GET | `/tuition/quote` |
-| 52 | tuition | POST | `/tuition/reconcile` |
-| 53 | tuition | GET | `/tuition/summary` |
-| 54 | tuition | PATCH | `/tuition/{record_id}` |
-| 55 | tuition | DELETE | `/tuition/{record_id}` |
-| 56 | tuition | POST | `/tuition/{record_id}/pay` |
-| 57 | users | GET | `/students` |
-| 58 | users | GET | `/users` |
-| 59 | users | POST | `/users` |
-| 60 | users | POST | `/users/import` |
-| 61 | users | GET | `/users/import/template` |
-| 62 | users | GET | `/users/{parent_id}/children` |
-| 63 | users | POST | `/users/{parent_id}/children` |
-| 64 | users | GET | `/users/{user_id}` |
-| 65 | users | PATCH | `/users/{user_id}` |
+| 30 | coach | GET | `/coach/prompts` |
+| 31 | notifications | GET | `/notifications/emails` |
+| 32 | notifications | POST | `/notifications/teacher-digest` |
+| 33 | reports | GET | `/reports/class/{class_id}/export.xlsx` |
+| 34 | reports | GET | `/reports/class/{class_id}/summary` |
+| 35 | reports | GET | `/reports/tuition/export.xlsx` |
+| 36 | scores | GET | `/scores` |
+| 37 | scores | POST | `/scores` |
+| 38 | scores | GET | `/scores/student/{student_id}/summary` |
+| 39 | scores | PATCH | `/scores/{score_id}` |
+| 40 | scores | DELETE | `/scores/{score_id}` |
+| 41 | system | GET | `/health` |
+| 42 | tuition | GET | `/tuition` |
+| 43 | tuition | POST | `/tuition` |
+| 44 | tuition | GET | `/tuition/bank-notices` |
+| 45 | tuition | POST | `/tuition/bank-notices` |
+| 46 | tuition | POST | `/tuition/mark-overdue` |
+| 47 | tuition | GET | `/tuition/prices` |
+| 48 | tuition | PUT | `/tuition/prices/{class_id}` |
+| 49 | tuition | GET | `/tuition/promos` |
+| 50 | tuition | POST | `/tuition/promos` |
+| 51 | tuition | PATCH | `/tuition/promos/{promo_id}` |
+| 52 | tuition | GET | `/tuition/quote` |
+| 53 | tuition | POST | `/tuition/reconcile` |
+| 54 | tuition | GET | `/tuition/summary` |
+| 55 | tuition | PATCH | `/tuition/{record_id}` |
+| 56 | tuition | DELETE | `/tuition/{record_id}` |
+| 57 | tuition | POST | `/tuition/{record_id}/pay` |
+| 58 | users | GET | `/students` |
+| 59 | users | GET | `/users` |
+| 60 | users | POST | `/users` |
+| 61 | users | POST | `/users/import` |
+| 62 | users | GET | `/users/import/template` |
+| 63 | users | GET | `/users/{parent_id}/children` |
+| 64 | users | POST | `/users/{parent_id}/children` |
+| 65 | users | GET | `/users/{user_id}` |
+| 66 | users | PATCH | `/users/{user_id}` |
 
 ## 3. CSDL
 
@@ -295,7 +296,7 @@ Migration (6): `0001_initial_schema.py`, `0002_ai_notes.py`, `0003_coach_analysi
 
 ## 4. Test
 
-Lần chạy: `165 passed, 1 warning in 452.55s (0:07:32)` (ngày 2026-11-30).
+Lần chạy: `169 passed, 1 warning in 542.12s (0:09:02)` (ngày 2026-11-30).
 
 | File test | Số test |
 |---|---|
@@ -303,14 +304,14 @@ Lần chạy: `165 passed, 1 warning in 452.55s (0:07:32)` (ngày 2026-11-30).
 | `test_ai.py` | 18 |
 | `test_api.py` | 24 |
 | `test_classes_delete.py` | 5 |
-| `test_coach.py` | 18 |
+| `test_coach.py` | 22 |
 | `test_config.py` | 13 |
 | `test_coverage.py` | 19 |
 | `test_extra.py` | 19 |
 | `test_gemini_failover.py` | 26 |
 | `test_notifications.py` | 7 |
 | `test_tuition_edit.py` | 12 |
-| **Tổng** | **165** |
+| **Tổng** | **169** |
 
 Độ phủ từng file (`backend/app/`):
 
@@ -354,7 +355,7 @@ Lần chạy: `165 passed, 1 warning in 452.55s (0:07:32)` (ngày 2026-11-30).
 | `seed.py` | 96.3% |
 | `services/__init__.py` | 100.0% |
 | `services/advice_rules.py` | 100.0% |
-| `services/coach.py` | 94.0% |
+| `services/coach.py` | 99.4% |
 | `services/gemini.py` | 100.0% |
 | `services/insights.py` | 100.0% |
 | `services/insights_ai.py` | 98.7% |
@@ -364,7 +365,8 @@ Lần chạy: `165 passed, 1 warning in 452.55s (0:07:32)` (ngày 2026-11-30).
 | `services/stats.py` | 100.0% |
 | `services/teacher_digest.py` | 94.0% |
 | `services/tuition_jobs.py` | 91.2% |
-| **Tổng** | **97.78%** |
+| `services/writing_task2.py` | 100.0% |
+| **Tổng** | **98.07%** |
 
 ## 5. Giao diện
 
@@ -433,8 +435,8 @@ JavaScript (`frontend/package.json`, bản cài thật theo `package-lock.json`)
 {
  "repo_url": "https://github.com/thaiphatcaifa/HKII-FastAPI",
  "api": {
-  "paths": 49,
-  "operations": 65,
+  "paths": 50,
+  "operations": 66,
   "by_tag": {
    "tuition": 16,
    "ai": 10,
@@ -442,8 +444,8 @@ JavaScript (`frontend/package.json`, bản cài thật theo `package-lock.json`)
    "users": 9,
    "scores": 5,
    "auth": 4,
+   "coach": 4,
    "attendance": 3,
-   "coach": 3,
    "reports": 3,
    "notifications": 2,
    "system": 1
@@ -470,13 +472,13 @@ JavaScript (`frontend/package.json`, bản cài thật theo `package-lock.json`)
   "migrations": 6
  },
  "tests": {
-  "collected": 165,
+  "collected": 169,
   "per_file": {
    "test_advice_rules.py": 4,
    "test_ai.py": 18,
    "test_api.py": 24,
    "test_classes_delete.py": 5,
-   "test_coach.py": 18,
+   "test_coach.py": 22,
    "test_config.py": 13,
    "test_coverage.py": 19,
    "test_extra.py": 19,
@@ -484,13 +486,13 @@ JavaScript (`frontend/package.json`, bản cài thật theo `package-lock.json`)
    "test_notifications.py": 7,
    "test_tuition_edit.py": 12
   },
-  "passed": 165,
+  "passed": 169,
   "failed": 0,
-  "run_line": "165 passed, 1 warning in 452.55s (0:07:32)",
-  "coverage_percent": 97.78,
+  "run_line": "169 passed, 1 warning in 542.12s (0:09:02)",
+  "coverage_percent": 98.07,
   "coverage_rounded": 98,
-  "statements": 2704,
-  "missing": 60,
+  "statements": 2797,
+  "missing": 54,
   "coverage_files": {
    "__init__.py": 100.0,
    "clock.py": 80.0,
@@ -530,7 +532,7 @@ JavaScript (`frontend/package.json`, bản cài thật theo `package-lock.json`)
    "seed.py": 96.3,
    "services/__init__.py": 100.0,
    "services/advice_rules.py": 100.0,
-   "services/coach.py": 94.0,
+   "services/coach.py": 99.4,
    "services/gemini.py": 100.0,
    "services/insights.py": 100.0,
    "services/insights_ai.py": 98.7,
@@ -539,7 +541,8 @@ JavaScript (`frontend/package.json`, bản cài thật theo `package-lock.json`)
    "services/scheduler.py": 78.4,
    "services/stats.py": 100.0,
    "services/teacher_digest.py": 94.0,
-   "services/tuition_jobs.py": 91.2
+   "services/tuition_jobs.py": 91.2,
+   "services/writing_task2.py": 100.0
   },
   "run_date": "2026-11-30"
  },
