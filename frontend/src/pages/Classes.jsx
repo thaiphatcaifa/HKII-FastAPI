@@ -5,6 +5,7 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../components/feedback'
 import {
+  Badge,
   ClassMark,
   EmptyState,
   ErrorBox,
@@ -104,7 +105,16 @@ export default function Classes() {
       api.getAll('/classes'),
       isAdmin ? api.getAll('/users?role=teacher') : Promise.resolve([]),
     ])
-    return { classes, teachers }
+    // Số học viên của từng lớp để gắn nhãn (lớp trống vẫn hiện rõ "Chưa có học viên")
+    const counts = await Promise.all(
+      classes.map((c) =>
+        api
+          .get(`/reports/class/${c.id}/summary`)
+          .then((r) => [c.id, r.student_count])
+          .catch(() => [c.id, null]),
+      ),
+    )
+    return { classes, teachers, studentCount: new Map(counts) }
   }, [isAdmin])
 
   const teacherName = useMemo(() => new Map((data?.teachers || []).map((t) => [t.id, t.full_name])), [data])
@@ -167,9 +177,16 @@ export default function Classes() {
                 <ClassMark code={c.code} large />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold text-slate-900 group-hover:text-brand-800">{c.name}</div>
-                  <span className="mt-1 inline-block rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">
-                    {c.code}
-                  </span>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <span className="inline-block rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">
+                      {c.code}
+                    </span>
+                    {data.studentCount.get(c.id) != null && (
+                      <Badge tone={data.studentCount.get(c.id) === 0 ? 'amber' : 'green'}>
+                        {data.studentCount.get(c.id) === 0 ? 'Chưa có học viên' : `${data.studentCount.get(c.id)} học viên`}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               </div>
               <div className="space-y-1.5 text-sm text-slate-600">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarCheck } from 'lucide-react'
+import { CalendarCheck, Flag } from 'lucide-react'
 import { api } from '../api'
 import StudentPicker, { useStudentChoice } from '../components/StudentPicker'
 import {
@@ -11,12 +11,10 @@ import {
   PageTitle,
   Ring,
   Segmented,
-  attendanceTone,
+  attendanceFlag,
   fmtDate,
   useAsync,
 } from '../components/ui'
-
-const RING_COLOR = { green: '#059669', amber: '#d97706', red: '#e11d48', gray: '#94a3b8' }
 
 const COUNTS = [
   ['present', 'Có mặt', 'text-emerald-600'],
@@ -46,6 +44,7 @@ export default function Attendance() {
   if (!data) return <p className="text-sm text-slate-500">Chưa có dữ liệu.</p>
 
   const { summary, classes } = data
+  const flag = attendanceFlag(summary.attendance_rate)
   const classCode = (id) => classes.find((c) => c.id === id)?.code || `#${id}`
   const classIds = [...new Set(data.rows.map((a) => a.class_id))]
 
@@ -66,10 +65,14 @@ export default function Attendance() {
         <div className="card">
           <Ring
             value={summary.attendance_rate}
-            color={RING_COLOR[attendanceTone(summary.attendance_rate)]}
+            color={flag.color}
             label="Tỷ lệ chuyên cần"
             caption={`${summary.present + summary.late}/${summary.total - summary.excused} buổi có mặt`}
           />
+          <div className="mt-3 flex items-center gap-2">
+            <Flag className="h-4 w-4" style={{ color: flag.color }} aria-hidden="true" />
+            <Badge tone={flag.tone}>{flag.label}</Badge>
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-4 lg:col-span-2">
           {COUNTS.map(([key, label, color]) => (

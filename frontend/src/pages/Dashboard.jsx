@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   CircleCheck,
   Clock,
+  Flag,
   GraduationCap,
   School,
   ShieldAlert,
@@ -29,6 +30,7 @@ import {
   Ring,
   ScoreChip,
   StatCard,
+  attendanceFlag,
   attendanceTone,
   averageTone,
   daysFromToday,
@@ -474,10 +476,15 @@ function FamilyHome({ user }) {
   if (!data) return <div className="card text-sm text-slate-500">Chưa có học viên nào được liên kết.</div>
   const { att, avg, owed, grades, recentAtt, recentScores, classCode } = data
   const code = (id) => classCode.get(id) || `#${id}`
+  const flag = attendanceFlag(att.attendance_rate)
+  const child = list.find((s) => s.id === studentId)
   return (
     <>
       <Hero
         {...heroProps(user)}
+        {...(user.role === 'parent' && child
+          ? { title: `Xin chào, ${user.full_name}, phụ huynh của bé ${child.full_name}` }
+          : {})}
         chips={[
           [CalendarCheck, `Chuyên cần ${percent(att.attendance_rate)}`],
           [GraduationCap, `Điểm trung bình ${avg === null ? '—' : fmtScore(avg)}`],
@@ -494,10 +501,14 @@ function FamilyHome({ user }) {
         <div className="card">
           <Ring
             value={att.attendance_rate}
-            color="#059669"
+            color={flag.color}
             label="Chuyên cần"
             caption={`${att.present + att.late}/${att.total - att.excused} buổi có mặt`}
           />
+          <div className="mt-3 flex items-center gap-2">
+            <Flag className="h-4 w-4" style={{ color: flag.color }} aria-hidden="true" />
+            <Badge tone={flag.tone}>{flag.label}</Badge>
+          </div>
         </div>
         <div className="card">
           <Ring
@@ -600,7 +611,8 @@ function FamilyHome({ user }) {
       <PublishedReviews studentId={studentId} />
       <p className="mt-4 flex items-center gap-2 text-xs text-slate-600">
         <GraduationCap className="h-4 w-4" />
-        Tỷ lệ chuyên cần = (có mặt + đi trễ) / (tổng số buổi trừ buổi vắng có phép).
+        Tỷ lệ chuyên cần = (có mặt + đi trễ) / (tổng số buổi trừ buổi vắng có phép). Từ 75% là tốt, từ 50% đến dưới
+        75% cần cải thiện, dưới 50% đáng báo động.
       </p>
     </>
   )
