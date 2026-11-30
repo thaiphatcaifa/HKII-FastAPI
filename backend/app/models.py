@@ -191,7 +191,7 @@ class AiNote(Base):
     student_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     content: Mapped[str] = mapped_column(Text)
-    provider: Mapped[str] = mapped_column(String(32))  # gemini | rules
+    provider: Mapped[str] = mapped_column(String(32))  # gemini | rules | teacher (giáo viên tự viết)
     status: Mapped[AiNoteStatus] = mapped_column(_enum(AiNoteStatus), default=AiNoteStatus.draft)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

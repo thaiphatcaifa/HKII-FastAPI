@@ -62,6 +62,8 @@ def seed_if_empty(db: Session) -> bool:
         Classroom(code="IELTS-A1", name="IELTS Foundation A1", schedule="T2-T4 18:00", teacher_id=teachers[0].id),
         Classroom(code="IELTS-B2", name="IELTS Intermediate B2", schedule="T3-T5 19:30", teacher_id=teachers[0].id),
         Classroom(code="GIAOTIEP-1", name="Giao tiếp cơ bản", schedule="T7 09:00", teacher_id=teachers[1].id),
+        # Lớp mới mở, chưa có học viên và chưa phân công: dùng để demo xóa lớp trống
+        Classroom(code="IELTS-C1", name="IELTS Advanced C1", schedule="T6 18:00"),
     ]
     db.add_all(classes)
     db.flush()

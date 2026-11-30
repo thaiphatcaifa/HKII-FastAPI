@@ -446,6 +446,15 @@ const TEXT_TONE = { green: 'text-emerald-700', amber: 'text-amber-700', red: 'te
 
 export const attendanceTone = (rate) =>
   rate === null || rate === undefined ? 'gray' : rate < 0.6 ? 'red' : rate < 0.8 ? 'amber' : 'green'
+
+// Cờ chuyên cần ở cổng học viên và phụ huynh, 3 mức: từ 75% là tốt, từ 50% đến dưới 75% cần cải thiện,
+// dưới 50% đáng báo động. Ngưỡng này để gia đình dễ đọc, khác ngưỡng của luật rủi ro phía giáo viên.
+export const attendanceFlag = (rate) => {
+  if (rate === null || rate === undefined) return { tone: 'gray', label: 'Chưa có dữ liệu', color: '#94a3b8' }
+  if (rate >= 0.75) return { tone: 'green', label: 'Chuyên cần tốt', color: '#059669' }
+  if (rate >= 0.5) return { tone: 'amber', label: 'Cần cải thiện', color: '#d97706' }
+  return { tone: 'red', label: 'Đáng báo động', color: '#e11d48' }
+}
 export const averageTone = (avg) =>
   avg === null || avg === undefined ? 'gray' : avg < 5 ? 'red' : avg < 6.5 ? 'amber' : 'green'
 

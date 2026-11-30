@@ -330,6 +330,19 @@ class ReviewUpdateIn(BaseModel):
     content: str = Field(min_length=10, max_length=3000)
 
 
+class ReviewManualIn(BaseModel):
+    """Nhận xét do giáo viên tự viết (không qua AI)."""
+
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        json_schema_extra={"examples": [{"class_id": 1, "student_id": 4, "content": "Em đã tiến bộ ở phần viết đoạn."}]},
+    )
+
+    class_id: int = Field(ge=1)
+    student_id: int = Field(ge=1)
+    content: str = Field(min_length=10, max_length=3000)
+
+
 class ReviewOut(ORM):
     id: int
     class_id: int
