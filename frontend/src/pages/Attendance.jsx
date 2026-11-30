@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarCheck } from 'lucide-react'
+import { CalendarCheck, Flag } from 'lucide-react'
 import { api } from '../api'
 import StudentPicker, { useStudentChoice } from '../components/StudentPicker'
 import {
@@ -11,18 +11,17 @@ import {
   PageTitle,
   Ring,
   Segmented,
-  attendanceTone,
+  attendanceFlag,
   fmtDate,
   useAsync,
 } from '../components/ui'
-
-const RING_COLOR = { green: '#059669', amber: '#d97706', red: '#e11d48', gray: '#94a3b8' }
+import { tx } from '../i18n'
 
 const COUNTS = [
-  ['present', 'Có mặt', 'text-emerald-600'],
-  ['late', 'Đi trễ', 'text-amber-600'],
-  ['absent', 'Vắng', 'text-rose-600'],
-  ['excused', 'Vắng có phép', 'text-sky-600'],
+  ['present', tx('Có mặt'), 'text-emerald-600'],
+  ['late', tx('Đi trễ'), 'text-amber-600'],
+  ['absent', tx('Vắng'), 'text-rose-600'],
+  ['excused', tx('Vắng có phép'), 'text-sky-600'],
 ]
 
 export default function Attendance() {
@@ -43,15 +42,16 @@ export default function Attendance() {
 
   if (pl || loading) return <Loading />
   if (error) return <ErrorBox message={error} />
-  if (!data) return <p className="text-sm text-slate-500">Chưa có dữ liệu.</p>
+  if (!data) return <p className="text-sm text-slate-500">{tx('Chưa có dữ liệu.')}</p>
 
   const { summary, classes } = data
+  const flag = attendanceFlag(summary.attendance_rate)
   const classCode = (id) => classes.find((c) => c.id === id)?.code || `#${id}`
   const classIds = [...new Set(data.rows.map((a) => a.class_id))]
 
   return (
     <>
-      <PageTitle title="Chuyên cần" subtitle="Lịch sử điểm danh theo từng buổi học.">
+      <PageTitle title={tx('Chuyên cần')} subtitle={tx('Lịch sử điểm danh theo từng buổi học.')}>
         <StudentPicker
           list={list}
           value={studentId}
@@ -66,10 +66,14 @@ export default function Attendance() {
         <div className="card">
           <Ring
             value={summary.attendance_rate}
-            color={RING_COLOR[attendanceTone(summary.attendance_rate)]}
-            label="Tỷ lệ chuyên cần"
-            caption={`${summary.present + summary.late}/${summary.total - summary.excused} buổi có mặt`}
+            color={flag.color}
+            label={tx('Tỷ lệ chuyên cần')}
+            caption={tx('{0}/{1} buổi có mặt', [summary.present + summary.late, summary.total - summary.excused])}
           />
+          <div className="mt-3 flex items-center gap-2">
+            <Flag className="h-4 w-4" style={{ color: flag.color }} aria-hidden="true" />
+            <Badge tone={flag.tone}>{flag.label}</Badge>
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-4 lg:col-span-2">
           {COUNTS.map(([key, label, color]) => (
@@ -84,11 +88,11 @@ export default function Attendance() {
       {classIds.length > 1 && (
         <div className="mb-4">
           <Segmented
-            label="Lọc theo lớp"
+            label={tx('Lọc theo lớp')}
             value={classId}
             onChange={setClassId}
             options={[
-              { value: '', label: 'Tất cả lớp', count: data.rows.length },
+              { value: '', label: tx('Tất cả lớp'), count: data.rows.length },
               ...classIds.map((id) => ({
                 value: String(id),
                 label: classCode(id),
@@ -102,7 +106,7 @@ export default function Attendance() {
       {shown.length === 0 ? (
         <div className="card flex flex-col items-center py-12 text-center">
           <CalendarCheck className="mb-2 h-8 w-8 text-slate-300" />
-          <span className="text-sm text-slate-500">Chưa có buổi học nào được ghi nhận.</span>
+          <span className="text-sm text-slate-500">{tx('Chưa có buổi học nào được ghi nhận.')}</span>
         </div>
       ) : (
         <>
@@ -125,10 +129,10 @@ export default function Attendance() {
             <table className="w-full">
               <thead className="border-b border-slate-200">
                 <tr>
-                  <th className="th">Ngày</th>
-                  <th className="th">Lớp</th>
-                  <th className="th">Trạng thái</th>
-                  <th className="th">Ghi chú</th>
+                  <th className="th">{tx('Ngày')}</th>
+                  <th className="th">{tx('Lớp')}</th>
+                  <th className="th">{tx('Trạng thái')}</th>
+                  <th className="th">{tx('Ghi chú')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -142,7 +146,7 @@ export default function Attendance() {
                     <td className="td text-slate-500">{a.note || '—'}</td>
                   </tr>
                 ))}
-                {shown.length === 0 && <EmptyRow cols={4}>Chưa có buổi học nào được ghi nhận.</EmptyRow>}
+                {shown.length === 0 && <EmptyRow cols={4}>{tx('Chưa có buổi học nào được ghi nhận.')}</EmptyRow>}
               </tbody>
             </table>
           </div>

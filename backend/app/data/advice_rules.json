@@ -1,0 +1,25 @@
+{
+  "_ghi_chu": "BẢN NHÁP do nhóm soạn, cần giáo viên duyệt. Loại buổi suy từ số thứ tự buổi học (theo ngày điểm danh) và tổng số buổi của khóa trong bảng giá.",
+  "session_types": {
+    "orientation": {"label": "Buổi nội quy", "weight": 1},
+    "regular": {"label": "Buổi học thường", "weight": 2},
+    "review": {"label": "Buổi ôn trước thi", "weight": 3},
+    "midterm": {"label": "Buổi thi giữa khóa", "weight": 5},
+    "final": {"label": "Buổi thi cuối khóa", "weight": 5}
+  },
+  "rules": [
+    {"id": "vang_noi_quy", "signal": "absent", "session": "orientation", "text": "Gửi nội quy và tài liệu buổi đầu, hỏi lịch học có phù hợp không."},
+    {"id": "vang_buoi_thuong", "signal": "absent", "session": "regular", "text": "Gửi tài liệu buổi vắng, giao bài bù và hẹn nộp trong 1 tuần."},
+    {"id": "vang_buoi_on", "signal": "absent", "session": "review", "text": "Gửi đề cương ôn và hẹn 15 phút giải đáp trước ngày thi."},
+    {"id": "vang_giua_khoa", "signal": "absent", "session": "midterm", "text": "Xếp lịch thi bù giữa khóa trong 1 tuần và báo phụ huynh."},
+    {"id": "vang_cuoi_khoa", "signal": "absent", "session": "final", "text": "Xếp lịch thi bù cuối khóa trước khi tổng kết và báo phụ huynh."},
+    {"id": "tre_buoi_thi", "signal": "late", "session": "midterm", "text": "Nhắc học viên đến sớm trước các buổi thi, kiểm tra lại lịch thi."},
+    {"id": "di_tre", "signal": "often_late", "session": "any", "text": "Trao đổi về việc đến muộn, nhắc đến sớm khoảng 10 phút."},
+    {"id": "vang_lien_tiep", "signal": "absent_streak", "session": "any", "text": "Gọi điện hỏi thăm ngay trong tuần này vì học viên vắng liên tiếp."},
+    {"id": "chuyen_can_rat_thap", "signal": "attendance_very_low", "session": "any", "text": "Trao đổi với học viên và phụ huynh để thống nhất lại lịch đi học."},
+    {"id": "chuyen_can_thap", "signal": "attendance_low", "session": "any", "text": "Nhắc học viên đi học đều và hỏi lịch học có gây khó khăn không."},
+    {"id": "diem_rat_thap", "signal": "score_very_low", "session": "any", "text": "Bố trí buổi phụ đạo ngắn đúng phần kiến thức còn yếu."},
+    {"id": "diem_thap", "signal": "score_low", "session": "any", "text": "Giao bài luyện tập nhỏ mỗi tuần và kiểm tra lại sau 2 tuần."},
+    {"id": "diem_giam", "signal": "score_drop", "session": "any", "text": "Xem lại bài kiểm tra gần nhất cùng học viên để tìm phần bị hổng."}
+  ]
+}

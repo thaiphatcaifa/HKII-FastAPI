@@ -1,3 +1,4 @@
+import { tx } from './i18n'
 // Lớp gọi API duy nhất của giao diện. Thay cho Firebase SDK (onValue/push/update/httpsCallable).
 const BASE = import.meta.env.VITE_API_BASE || '/api'
 const TOKEN_KEY = 'hkii_token'
@@ -29,8 +30,8 @@ export class ApiError extends Error {
 }
 
 function messageFrom(detail, fallback) {
-  if (typeof detail === 'string') return detail
-  if (Array.isArray(detail)) return 'Dữ liệu gửi lên không hợp lệ.'
+  if (typeof detail === 'string') return tx(detail) // câu lỗi cố định của máy chủ có bản dịch
+  if (Array.isArray(detail)) return tx('Dữ liệu gửi lên không hợp lệ.')
   return fallback
 }
 
@@ -48,7 +49,7 @@ async function request(path, { method = 'GET', body, form, raw = false } = {}) {
       body: form !== undefined ? form : body !== undefined ? JSON.stringify(body) : undefined,
     })
   } catch {
-    throw new ApiError(0, 'Không kết nối được máy chủ.')
+    throw new ApiError(0, tx('Không kết nối được máy chủ.'))
   }
 
   if (res.status === 401 && token && !path.startsWith('/auth/login')) {
@@ -62,7 +63,7 @@ async function request(path, { method = 'GET', body, form, raw = false } = {}) {
     } catch {
       /* không có JSON */
     }
-    throw new ApiError(res.status, messageFrom(detail, res.statusText || 'Có lỗi xảy ra.'))
+    throw new ApiError(res.status, messageFrom(detail, res.statusText || tx('Có lỗi xảy ra.')))
   }
   if (raw) return res
   if (res.status === 204) return null
@@ -93,6 +94,7 @@ export const api = {
   },
   post: (path, body = {}) => request(path, { method: 'POST', body }),
   patch: (path, body = {}) => request(path, { method: 'PATCH', body }),
+  put: (path, body = {}) => request(path, { method: 'PUT', body }),
   del: (path) => request(path, { method: 'DELETE' }),
 }
 

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api, hasToken, setToken } from './api'
+import { tx } from './i18n'
 
 const AuthContext = createContext(null)
 
@@ -41,8 +42,8 @@ export function AuthProvider({ children }) {
 export const useAuth = () => useContext(AuthContext)
 
 export const ROLE_LABEL = {
-  admin: 'Quản trị viên',
-  teacher: 'Giáo viên',
-  student: 'Học viên',
-  parent: 'Phụ huynh',
+  admin: tx('Quản trị viên'),
+  teacher: tx('Giáo viên'),
+  student: tx('Học viên'),
+  parent: tx('Phụ huynh'),
 }

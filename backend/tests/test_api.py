@@ -101,9 +101,8 @@ def test_score_validation_and_summary(client, teacher, admin):
 def test_tuition_overdue_and_pay(client, admin):
     past = (dt.date.today() - dt.timedelta(days=3)).isoformat()
     sid = user_id(client, admin, "hv01")
-    created = client.post(
-        "/tuition", json={"student_id": sid, "amount": 1000000, "due_date": past}, headers=admin
-    )
+    cid = next(c["id"] for c in client.get("/classes", headers=admin).json() if c["code"] == "IELTS-A1")
+    created = client.post("/tuition", json={"student_id": sid, "class_id": cid, "due_date": past}, headers=admin)
     assert created.status_code == 201
     record_id = created.json()["id"]
     assert client.post("/tuition/mark-overdue", headers=admin).json()["updated"] >= 1
@@ -128,7 +127,7 @@ def test_class_report_and_excel(client, teacher):
 # ---------- AI Coach ----------
 def test_coach_uses_rule_based_fallback(client, student):
     text = "I like learning English because it helps me talk with many people. " * 3
-    r = client.post("/coach/feedback", json={"kind": "writing", "text": text}, headers=student)
+    r = client.post("/coach/feedback", json={"prompt_id": "t2-1", "text": text}, headers=student)
     assert r.status_code == 201
     assert r.json()["provider"] == "rules"
     hist = client.get("/coach/history", headers=student).json()
@@ -136,7 +135,7 @@ def test_coach_uses_rule_based_fallback(client, student):
 
 
 def test_parent_cannot_use_coach(client, parent):
-    r = client.post("/coach/feedback", json={"kind": "writing", "text": "x" * 40}, headers=parent)
+    r = client.post("/coach/feedback", json={"prompt_id": "t2-1", "text": "x" * 40}, headers=parent)
     assert r.status_code == 403
 
 

@@ -11,6 +11,7 @@ import Dashboard from './pages/Dashboard'
 import Grades from './pages/Grades'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
+import Notifications from './pages/Notifications'
 import Tuition from './pages/Tuition'
 import Users from './pages/Users'
 
@@ -56,6 +57,14 @@ export default function App() {
           element={
             <Protected roles={['admin']}>
               <Users />
+            </Protected>
+          }
+        />
+        <Route
+          path="notifications"
+          element={
+            <Protected roles={['admin', 'teacher']}>
+              <Notifications />
             </Protected>
           }
         />

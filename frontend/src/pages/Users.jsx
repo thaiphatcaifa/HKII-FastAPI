@@ -18,15 +18,16 @@ import {
   fold,
   useAsync,
 } from '../components/ui'
+import { tx } from '../i18n'
 
-const EMPTY = { username: '', full_name: '', password: '', role: 'student' }
+const EMPTY = { username: '', full_name: '', password: '', role: 'student', email: '' }
 const ROLE_TONE = { admin: 'brand', teacher: 'blue', student: 'green', parent: 'amber' }
 
 const CloseButton = ({ onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    aria-label="Đóng biểu mẫu"
+    aria-label={tx('Đóng biểu mẫu')}
     className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
   >
     <X className="h-4 w-4" />
@@ -47,8 +48,13 @@ function CreateUser({ onCreated, onCancel }) {
     setError('')
     setBusy(true)
     try {
-      await api.post('/users', { ...form, username: form.username.trim(), full_name: form.full_name.trim() })
-      toast.success(`Đã tạo tài khoản ${form.username.trim()}.`)
+      await api.post('/users', {
+        ...form,
+        username: form.username.trim(),
+        full_name: form.full_name.trim(),
+        email: form.email.trim() || null,
+      })
+      toast.success(tx('Đã tạo tài khoản {0}.', [form.username.trim()]))
       onCreated()
     } catch (err) {
       setError(err.message)
@@ -60,17 +66,17 @@ function CreateUser({ onCreated, onCancel }) {
   return (
     <form onSubmit={submit} className="card mb-6 animate-pop-in space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-slate-900">Thêm người dùng</h2>
+        <h2 className="font-semibold text-slate-900">{tx('Thêm người dùng')}</h2>
         <CloseButton onClick={onCancel} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Tên đăng nhập">
+        <Field label={tx('Tên đăng nhập')}>
           <input className="input" value={form.username} onChange={set('username')} minLength={3} required autoFocus />
         </Field>
-        <Field label="Họ tên">
+        <Field label={tx('Họ tên')}>
           <input className="input" value={form.full_name} onChange={set('full_name')} required />
         </Field>
-        <Field label="Mật khẩu (≥ 8 ký tự)">
+        <Field label={tx('Mật khẩu (≥ 8 ký tự)')}>
           <div className="relative">
             <input
               className="input !pr-11"
@@ -84,14 +90,14 @@ function CreateUser({ onCreated, onCancel }) {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              aria-label={showPassword ? tx('Ẩn mật khẩu') : tx('Hiện mật khẩu')}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
         </Field>
-        <Field label="Vai trò">
+        <Field label={tx('Vai trò')}>
           <select className="input" value={form.role} onChange={set('role')}>
             {Object.entries(ROLE_LABEL).map(([value, label]) => (
               <option key={value} value={value}>
@@ -100,15 +106,16 @@ function CreateUser({ onCreated, onCancel }) {
             ))}
           </select>
         </Field>
+        <Field label={tx('Email (giáo viên nhận nhắc việc)')}>
+          <input className="input" type="email" value={form.email} onChange={set('email')} />
+        </Field>
       </div>
       <ErrorBox message={error} />
       <div className="flex justify-end gap-2">
-        <button type="button" className="btn-ghost" onClick={onCancel}>
-          Hủy
-        </button>
+        <button type="button" className="btn-ghost" onClick={onCancel}>{tx('Hủy')}</button>
         <button className="btn-primary" disabled={busy}>
           {busy ? <Spinner /> : <UserPlus className="h-4 w-4" />}
-          {busy ? 'Đang tạo…' : 'Tạo tài khoản'}
+          {busy ? tx('Đang tạo…') : tx('Tạo tài khoản')}
         </button>
       </div>
     </form>
@@ -136,7 +143,7 @@ function ImportCard({ onDone, onCancel }) {
       setFile(null)
       if (input.current) input.current.value = ''
       if (res.created > 0) {
-        toast.success(`Đã tạo ${res.created} tài khoản từ file CSV.`)
+        toast.success(tx('Đã tạo {0} tài khoản từ file CSV.', [res.created]))
         onDone()
       }
     } catch (err) {
@@ -159,16 +166,12 @@ function ImportCard({ onDone, onCancel }) {
     <form onSubmit={submit} className="card mb-6 animate-pop-in space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="font-semibold text-slate-900">Nhập nhiều tài khoản từ file CSV</h2>
-          <p className="text-sm text-slate-500">
-            Cột: username, full_name, password, role (student, teacher hoặc parent). Tối đa 100 dòng mỗi lần.
-          </p>
+          <h2 className="font-semibold text-slate-900">{tx('Nhập nhiều tài khoản từ file CSV')}</h2>
+          <p className="text-sm text-slate-500">{tx('Cột: username, full_name, password, role (student, teacher hoặc parent). Tối đa 100 dòng mỗi lần.')}</p>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" className="btn-ghost btn-sm" onClick={template}>
-            <Download className="h-4 w-4" />
-            Tải file mẫu
-          </button>
+            <Download className="h-4 w-4" />{tx('Tải file mẫu')}</button>
           <CloseButton onClick={onCancel} />
         </div>
       </div>
@@ -182,8 +185,7 @@ function ImportCard({ onDone, onCancel }) {
               <span className="ml-2 text-xs text-slate-500">{(file.size / 1024).toFixed(1)} KB</span>
             </>
           ) : (
-            <span className="text-slate-600">
-              Bấm để chọn file <b>.csv</b>
+            <span className="text-slate-600">{tx('Bấm để chọn file ')}<b>.csv</b>
             </span>
           )}
         </span>
@@ -199,12 +201,11 @@ function ImportCard({ onDone, onCancel }) {
       <ErrorBox message={error} />
       {result && (
         <div className="space-y-2">
-          <Notice message={`Đã tạo ${result.created} tài khoản, bỏ qua ${result.skipped} dòng.`} />
+          <Notice message={tx('Đã tạo {0} tài khoản, bỏ qua {1} dòng.', [result.created, result.skipped])} />
           {result.errors.length > 0 && (
             <ul className="list-inside list-disc text-sm text-rose-700">
               {result.errors.map((er) => (
-                <li key={er.line}>
-                  Dòng {er.line}
+                <li key={er.line}>{tx('Dòng ')}{er.line}
                   {er.username ? ` (${er.username})` : ''}: {er.reason}
                 </li>
               ))}
@@ -215,7 +216,7 @@ function ImportCard({ onDone, onCancel }) {
       <div className="flex justify-end">
         <button className="btn-primary" disabled={!file || busy}>
           {busy ? <Spinner /> : <Upload className="h-4 w-4" />}
-          {busy ? 'Đang nhập…' : 'Nhập'}
+          {busy ? tx('Đang nhập…') : tx('Nhập')}
         </button>
       </div>
     </form>
@@ -224,7 +225,7 @@ function ImportCard({ onDone, onCancel }) {
 
 // ---------- Sửa thông tin / đặt lại mật khẩu (API: PATCH /users/{id}) ----------
 function EditPanel({ u, isSelf, act }) {
-  const [form, setForm] = useState({ full_name: u.full_name, role: u.role, password: '' })
+  const [form, setForm] = useState({ full_name: u.full_name, role: u.role, password: '', email: u.email || '' })
   const [note, setNote] = useState('')
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
@@ -234,21 +235,25 @@ function EditPanel({ u, isSelf, act }) {
     if (form.full_name.trim() !== u.full_name) body.full_name = form.full_name.trim()
     if (form.role !== u.role) body.role = form.role
     if (form.password) body.password = form.password
+    if (form.email.trim() && form.email.trim() !== (u.email || '')) body.email = form.email.trim()
     if (Object.keys(body).length === 0) {
-      setNote('Chưa có thay đổi nào.')
+      setNote(tx('Chưa có thay đổi nào.'))
       return
     }
     setNote('')
-    act(() => api.patch(`/users/${u.id}`, body), 'Đã lưu thay đổi tài khoản.')
+    act(() => api.patch(`/users/${u.id}`, body), tx('Đã lưu thay đổi tài khoản.'))
   }
 
   return (
     <form onSubmit={save} className="space-y-3">
-      <div className="text-sm font-semibold text-slate-700">Sửa thông tin</div>
-      <Field label="Họ tên">
+      <div className="text-sm font-semibold text-slate-700">{tx('Sửa thông tin')}</div>
+      <Field label={tx('Họ tên')}>
         <input className="input" value={form.full_name} onChange={set('full_name')} required />
       </Field>
-      <Field label="Vai trò" hint={isSelf ? 'Bạn không thể đổi vai trò của chính mình.' : undefined}>
+      <Field label="Email">
+        <input className="input" type="email" value={form.email} onChange={set('email')} />
+      </Field>
+      <Field label={tx('Vai trò')} hint={isSelf ? tx('Bạn không thể đổi vai trò của chính mình.') : undefined}>
         <select className="input" value={form.role} onChange={set('role')} disabled={isSelf}>
           {Object.entries(ROLE_LABEL).map(([value, label]) => (
             <option key={value} value={value}>
@@ -257,7 +262,7 @@ function EditPanel({ u, isSelf, act }) {
           ))}
         </select>
       </Field>
-      <Field label="Đặt lại mật khẩu (để trống nếu giữ nguyên)">
+      <Field label={tx('Đặt lại mật khẩu (để trống nếu giữ nguyên)')}>
         <input
           className="input"
           type="password"
@@ -268,7 +273,7 @@ function EditPanel({ u, isSelf, act }) {
         />
       </Field>
       {note && <p className="text-sm text-slate-500">{note}</p>}
-      <button className="btn-primary">Lưu thay đổi</button>
+      <button className="btn-primary">{tx('Lưu thay đổi')}</button>
     </form>
   )
 }
@@ -290,7 +295,7 @@ function ChildrenPanel({ parent }) {
     try {
       await api.post(`/users/${parent.id}/children`, { student_id: Number(pick) })
       setPick('')
-      toast.success('Đã liên kết học viên.')
+      toast.success(tx('Đã liên kết học viên.'))
       await children.reload()
     } catch (err) {
       setError(err.message)
@@ -299,7 +304,7 @@ function ChildrenPanel({ parent }) {
 
   return (
     <div className="space-y-3">
-      <div className="text-sm font-semibold text-slate-700">Học viên đã liên kết</div>
+      <div className="text-sm font-semibold text-slate-700">{tx('Học viên đã liên kết')}</div>
       {children.loading ? (
         <div className="skeleton h-8 w-48" />
       ) : (
@@ -309,14 +314,14 @@ function ChildrenPanel({ parent }) {
               {c.full_name}
             </Badge>
           ))}
-          {(children.data || []).length === 0 && <span className="text-sm text-slate-500">Chưa liên kết học viên nào.</span>}
+          {(children.data || []).length === 0 && <span className="text-sm text-slate-500">{tx('Chưa liên kết học viên nào.')}</span>}
         </div>
       )}
       <form onSubmit={link} className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
-          <Field label="Liên kết thêm học viên">
+          <Field label={tx('Liên kết thêm học viên')}>
             <select className="input" value={pick} onChange={(e) => setPick(e.target.value)}>
-              <option value="">— Chọn học viên —</option>
+              <option value="">{tx('— Chọn học viên —')}</option>
               {candidates.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.full_name} ({s.username})
@@ -326,9 +331,7 @@ function ChildrenPanel({ parent }) {
           </Field>
         </div>
         <button className="btn-primary" disabled={!pick}>
-          <Link2 className="h-4 w-4" />
-          Liên kết
-        </button>
+          <Link2 className="h-4 w-4" />{tx('Liên kết')}</button>
       </form>
       <ErrorBox message={error || children.error || students.error} />
     </div>
@@ -375,9 +378,9 @@ export default function Users() {
   const toggleActive = async (u) => {
     if (u.is_active) {
       const ok = await confirm({
-        title: 'Khóa tài khoản này?',
-        message: `${u.full_name} (${u.username}) sẽ không đăng nhập được cho tới khi bạn mở khóa.`,
-        confirmLabel: 'Khóa tài khoản',
+        title: tx('Khóa tài khoản này?'),
+        message: tx('{0} ({1}) sẽ không đăng nhập được cho tới khi bạn mở khóa.', [u.full_name, u.username]),
+        confirmLabel: tx('Khóa tài khoản'),
         tone: 'danger',
       })
       if (!ok) return
@@ -385,7 +388,7 @@ export default function Users() {
     setBusyId(u.id)
     await act(
       () => api.patch(`/users/${u.id}`, { is_active: !u.is_active }),
-      u.is_active ? 'Đã khóa tài khoản.' : 'Đã mở khóa tài khoản.',
+      u.is_active ? tx('Đã khóa tài khoản.') : tx('Đã mở khóa tài khoản.'),
     )
     setBusyId(null)
   }
@@ -397,15 +400,11 @@ export default function Users() {
 
   return (
     <>
-      <PageTitle title="Người dùng" subtitle="Tạo tài khoản, sửa thông tin, liên kết phụ huynh, khóa hoặc mở khóa người dùng.">
+      <PageTitle title={tx('Người dùng')} subtitle={tx('Tạo tài khoản, sửa thông tin, liên kết phụ huynh, khóa hoặc mở khóa người dùng.')}>
         <button className="btn-ghost" onClick={() => togglePanel('import')} aria-expanded={panel === 'import'}>
-          <Upload className="h-4 w-4" />
-          Nhập từ CSV
-        </button>
+          <Upload className="h-4 w-4" />{tx('Nhập từ CSV')}</button>
         <button className="btn-primary" onClick={() => togglePanel('create')} aria-expanded={panel === 'create'}>
-          <UserPlus className="h-4 w-4" />
-          Thêm người dùng
-        </button>
+          <UserPlus className="h-4 w-4" />{tx('Thêm người dùng')}</button>
       </PageTitle>
 
       {panel === 'create' && (
@@ -421,25 +420,25 @@ export default function Users() {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented
-          label="Lọc theo vai trò"
+          label={tx('Lọc theo vai trò')}
           value={role}
           onChange={setRole}
           options={[
-            { value: '', label: 'Tất cả', count: counts[''] },
+            { value: '', label: tx('Tất cả'), count: counts[''] },
             ...Object.entries(ROLE_LABEL).map(([value, label]) => ({ value, label, count: counts[value] || 0 })),
           ]}
         />
-        <SearchBox className="w-full sm:w-64" value={q} onChange={setQ} placeholder="Tìm người dùng…" />
+        <SearchBox className="w-full sm:w-64" value={q} onChange={setQ} placeholder={tx('Tìm người dùng…')} />
       </div>
 
       <div className="card overflow-x-auto !p-0">
         <table className="w-full">
           <thead className="border-b border-slate-200">
             <tr>
-              <th className="th">Họ tên</th>
-              <th className="th">Tên đăng nhập</th>
-              <th className="th">Vai trò</th>
-              <th className="th">Trạng thái</th>
+              <th className="th">{tx('Họ tên')}</th>
+              <th className="th">{tx('Tên đăng nhập')}</th>
+              <th className="th">{tx('Vai trò')}</th>
+              <th className="th">{tx('Trạng thái')}</th>
               <th className="th" />
             </tr>
           </thead>
@@ -458,7 +457,7 @@ export default function Users() {
                     <Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge>
                   </td>
                   <td className="td">
-                    <Badge tone={u.is_active ? 'green' : 'red'}>{u.is_active ? 'Hoạt động' : 'Đã khóa'}</Badge>
+                    <Badge tone={u.is_active ? 'green' : 'red'}>{u.is_active ? tx('Hoạt động') : tx('Đã khóa')}</Badge>
                   </td>
                   <td className="td text-right">
                     <div className="flex justify-end gap-2">
@@ -467,13 +466,11 @@ export default function Users() {
                         aria-expanded={open === u.id}
                         onClick={() => setOpen(open === u.id ? null : u.id)}
                       >
-                        <Pencil className="h-4 w-4" />
-                        Quản lý
-                      </button>
+                        <Pencil className="h-4 w-4" />{tx('Quản lý')}</button>
                       {u.id !== me.id && (
                         <button className="btn-ghost btn-sm" disabled={busyId === u.id} onClick={() => toggleActive(u)}>
                           {busyId === u.id ? <Spinner /> : u.is_active ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}
-                          {u.is_active ? 'Khóa' : 'Mở khóa'}
+                          {u.is_active ? tx('Khóa') : tx('Mở khóa')}
                         </button>
                       )}
                     </div>
@@ -492,14 +489,12 @@ export default function Users() {
               </Fragment>
             ))}
             {visible.length === 0 && (
-              <EmptyRow cols={5}>{users.length === 0 ? 'Chưa có người dùng nào.' : 'Không tìm thấy người dùng phù hợp.'}</EmptyRow>
+              <EmptyRow cols={5}>{users.length === 0 ? tx('Chưa có người dùng nào.') : tx('Không tìm thấy người dùng phù hợp.')}</EmptyRow>
             )}
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-sm text-slate-600">
-        Hiển thị {visible.length} trên {users.length} người dùng
-      </p>
+      <p className="mt-3 text-sm text-slate-600">{tx('Hiển thị ')}{visible.length}{tx(' trên ')}{users.length}{tx(' người dùng')}</p>
     </>
   )
 }

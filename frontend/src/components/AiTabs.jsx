@@ -34,16 +34,31 @@ import {
   percent,
   useAsync,
 } from './ui'
+import { tx, txServer, locale } from '../i18n'
 
 const PROVIDER = {
-  gemini: { label: 'Gemini', tone: 'blue' },
-  rules: { label: 'Theo luật', tone: 'gray' },
+  gemini: { label: 'AI', tone: 'blue' },
+  rules: { label: tx('Theo luật'), tone: 'gray' },
+  teacher: { label: tx('Giáo viên viết'), tone: 'brand' },
 }
 
 const LEVEL = {
-  high: { label: 'Rủi ro cao', tone: 'red', bar: 'red' },
-  medium: { label: 'Rủi ro trung bình', tone: 'amber', bar: 'amber' },
-  low: { label: 'Ổn định', tone: 'green', bar: 'green' },
+  high: { label: tx('Rủi ro cao'), tone: 'red', bar: 'red' },
+  medium: { label: tx('Rủi ro trung bình'), tone: 'amber', bar: 'amber' },
+  low: { label: tx('Ổn định'), tone: 'green', bar: 'green' },
+}
+
+const STATE_TONE = { ok: 'green', overloaded: 'amber', down: 'red', cost: 'amber', unknown: 'gray' }
+
+// Nhãn trạng thái dịch vụ AI (GET /ai/status); đổi refresh để hỏi lại sau mỗi lần gọi AI
+export function AiStatusBadge({ refresh = 0 }) {
+  const { data } = useAsync(() => api.get('/ai/status'), [refresh])
+  if (!data) return null
+  return (
+    <span title={data.checked_at ? tx('Kiểm tra lúc {0}', [new Date(data.checked_at).toLocaleTimeString(locale)]) : undefined}>
+      <Badge tone={STATE_TONE[data.state]}>{tx('Dịch vụ AI: ')}{tx(data.label)}</Badge>
+    </span>
+  )
 }
 
 const NameCell = ({ name }) => (
@@ -59,9 +74,9 @@ const ProviderBadge = ({ provider }) => {
 }
 
 const TILES = [
-  ['high', 'Rủi ro cao', ShieldAlert, 'bg-rose-50 text-rose-600'],
-  ['medium', 'Rủi ro trung bình', TriangleAlert, 'bg-amber-50 text-amber-600'],
-  ['low', 'Ổn định', CircleCheck, 'bg-emerald-50 text-emerald-600'],
+  ['high', tx('Rủi ro cao'), ShieldAlert, 'bg-rose-50 text-rose-600'],
+  ['medium', tx('Rủi ro trung bình'), TriangleAlert, 'bg-amber-50 text-amber-600'],
+  ['low', tx('Ổn định'), CircleCheck, 'bg-emerald-50 text-emerald-600'],
 ]
 
 // ---------- Tab: cảnh báo học viên có rủi ro ----------
@@ -71,6 +86,7 @@ export function RiskTab({ classId }) {
   const risk = useAsync(() => api.get(`/ai/risk?class_id=${classId}`), [classId])
   const [advice, setAdvice] = useState({}) // student_id -> { content, provider }
   const [busyId, setBusyId] = useState(null)
+  const [asked, setAsked] = useState(0) // để hỏi lại trạng thái AI sau mỗi lần xin gợi ý
   const [filter, setFilter] = useState('all') // all | high | medium | low
 
   const ask = async (studentId) => {
@@ -82,6 +98,7 @@ export function RiskTab({ classId }) {
       toast.error(err.message)
     } finally {
       setBusyId(null)
+      setAsked((n) => n + 1)
     }
   }
 
@@ -122,23 +139,17 @@ export function RiskTab({ classId }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-start gap-2 text-xs text-slate-500">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            Mức rủi ro được tính bằng luật minh bạch từ điểm danh và điểm số. AI chỉ gợi ý hành động và không nhận tên
-            học viên; giáo viên là người quyết định.
-            {noData > 0 && ` ${noData} học viên chưa đủ dữ liệu để đánh giá.`}
+          <span>{tx('Mức rủi ro được tính bằng luật minh bạch từ điểm danh và điểm số. AI chỉ gợi ý hành động và không nhận tên học viên; giáo viên là người quyết định.')}{noData > 0 && tx(' {0} học viên chưa đủ dữ liệu để đánh giá.', [noData])}
           </span>
         </p>
         <div className="flex items-center gap-2">
+          <AiStatusBadge refresh={asked} />
           {filter !== 'all' && (
             <button className="btn-ghost btn-sm" onClick={() => setFilter('all')}>
-              <X className="h-4 w-4" />
-              Bỏ lọc
-            </button>
+              <X className="h-4 w-4" />{tx('Bỏ lọc')}</button>
           )}
           <button className="btn-ghost btn-sm" onClick={risk.reload} disabled={risk.refreshing}>
-            {risk.refreshing ? <Spinner /> : <RefreshCw className="h-4 w-4" />}
-            Tính lại
-          </button>
+            {risk.refreshing ? <Spinner /> : <RefreshCw className="h-4 w-4" />}{tx('Tính lại')}</button>
         </div>
       </div>
 
@@ -146,11 +157,11 @@ export function RiskTab({ classId }) {
         <table className="w-full">
           <thead className="border-b border-slate-200">
             <tr>
-              <th className="th">Học viên</th>
-              <th className="th">Mức rủi ro</th>
-              <th className="th">Dấu hiệu</th>
-              <th className="th">Chuyên cần</th>
-              <th className="th">Điểm TB</th>
+              <th className="th">{tx('Học viên')}</th>
+              <th className="th">{tx('Mức rủi ro')}</th>
+              <th className="th">{tx('Dấu hiệu')}</th>
+              <th className="th">{tx('Chuyên cần')}</th>
+              <th className="th">{tx('Điểm TB')}</th>
               <th className="th" />
             </tr>
           </thead>
@@ -170,20 +181,20 @@ export function RiskTab({ classId }) {
                             className="w-20"
                             value={r.points / 100}
                             tone={LEVEL[r.level].bar}
-                            label={`Điểm rủi ro ${r.points} trên 100`}
+                            label={tx('Điểm rủi ro {0} trên 100', [r.points])}
                           />
                           <span className="text-xs tabular-nums text-slate-500">{r.points}/100</span>
                         </div>
                       </div>
                     ) : (
-                      <Badge tone="gray">Chưa đủ dữ liệu</Badge>
+                      <Badge tone="gray">{tx('Chưa đủ dữ liệu')}</Badge>
                     )}
                   </td>
                   <td className="td text-sm text-slate-600">
                     {r.reasons.length ? (
                       <ul className="list-disc space-y-0.5 pl-4">
                         {r.reasons.map((text) => (
-                          <li key={text}>{text}</li>
+                          <li key={text}>{txServer(text)}</li>
                         ))}
                       </ul>
                     ) : (
@@ -200,7 +211,7 @@ export function RiskTab({ classId }) {
                     {r.reasons.length > 0 && (
                       <button className="btn-ghost btn-sm whitespace-nowrap" disabled={busyId === r.student_id} onClick={() => ask(r.student_id)}>
                         {busyId === r.student_id ? <Spinner /> : <Sparkles className="h-4 w-4" />}
-                        {busyId === r.student_id ? 'Đang soạn…' : advice[r.student_id] ? 'Gợi ý lại' : 'Gợi ý hành động'}
+                        {busyId === r.student_id ? tx('Đang soạn…') : advice[r.student_id] ? tx('Gợi ý lại') : tx('Gợi ý hành động')}
                       </button>
                     )}
                   </td>
@@ -213,11 +224,13 @@ export function RiskTab({ classId }) {
                           <Sparkles className="h-4 w-4" />
                         </span>
                         <div className="min-w-0">
-                          <div className="mb-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-900">
-                            Gợi ý cho giáo viên
-                            <ProviderBadge provider={advice[r.student_id].provider} />
+                          <div className="mb-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-900">{tx('Gợi ý cho giáo viên')}<ProviderBadge provider={advice[r.student_id].provider} />
                           </div>
                           <p className="whitespace-pre-line text-sm text-slate-700">{advice[r.student_id].content}</p>
+                          {advice[r.student_id].sources?.length > 0 && (
+                            <p className="mt-1.5 text-xs text-slate-500">{tx('Căn cứ theo quy tắc nội bộ: ')}{advice[r.student_id].sources.map(txServer).join('; ')}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -227,7 +240,7 @@ export function RiskTab({ classId }) {
             ))}
             {rows.length === 0 && (
               <EmptyRow cols={6}>
-                {all.length === 0 ? 'Lớp chưa có học viên.' : 'Không có học viên nào ở mức này.'}
+                {all.length === 0 ? tx('Lớp chưa có học viên.') : tx('Không có học viên nào ở mức này.')}
               </EmptyRow>
             )}
           </tbody>
@@ -237,8 +250,8 @@ export function RiskTab({ classId }) {
   )
 }
 
-// ---------- Tab: nhận xét học viên (AI soạn nháp -> giáo viên duyệt -> công bố) ----------
-// API: POST/GET /ai/reviews, PATCH /ai/reviews/{id}, POST /ai/reviews/{id}/publish|unpublish, DELETE /ai/reviews/{id}
+// ---------- Tab: nhận xét học viên (AI soạn nháp hoặc giáo viên tự viết -> duyệt -> công bố) ----------
+// API: POST/GET /ai/reviews, POST /ai/reviews/manual, PATCH /ai/reviews/{id}, POST /ai/reviews/{id}/publish|unpublish, DELETE /ai/reviews/{id}
 const MIN_REVIEW = 10
 const MAX_REVIEW = 3000
 
@@ -248,6 +261,7 @@ export function ReviewsTab({ classId, students }) {
   const reviews = useAsync(() => api.getAll(`/ai/reviews?class_id=${classId}`), [classId])
   const [studentId, setStudentId] = useState('')
   const [editing, setEditing] = useState(null) // { id, text }
+  const [manual, setManual] = useState(null) // chữ đang tự viết; null là chưa mở ô
   const [busy, setBusy] = useState(false)
   const [filter, setFilter] = useState('all') // all | draft | published
   const name = (id) => students.find((s) => s.id === id)?.full_name || `#${id}`
@@ -270,20 +284,24 @@ export function ReviewsTab({ classId, students }) {
     if (!studentId) return
     run(
       () => api.post('/ai/reviews', { class_id: Number(classId), student_id: Number(studentId) }),
-      'AI đã soạn bản nháp. Hãy đọc, chỉnh sửa rồi bấm Công bố.',
+      tx('AI đã soạn bản nháp. Hãy đọc, chỉnh sửa rồi bấm Công bố.'),
     )
   }
 
+  const saveManual = () =>
+    run(async () => {
+      await api.post('/ai/reviews/manual', { class_id: Number(classId), student_id: Number(studentId), content: manual })
+      setManual(null)
+    }, tx('Đã lưu bản nháp. Chỉ giáo viên thấy cho đến khi bấm Công bố.'))
+
   const remove = async (n) => {
     const ok = await confirm({
-      title: 'Xóa nhận xét này?',
-      message: `Nhận xét về ${name(n.student_id)} sẽ bị xóa vĩnh viễn${
-        n.status === 'published' ? ' và học viên, phụ huynh sẽ không còn thấy nữa' : ''
-      }.`,
-      confirmLabel: 'Xóa nhận xét',
+      title: tx('Xóa nhận xét này?'),
+      message: tx('Nhận xét về {0} sẽ bị xóa vĩnh viễn{1}.', [name(n.student_id), n.status === 'published' ? tx(' và học viên, phụ huynh sẽ không còn thấy nữa') : '']),
+      confirmLabel: tx('Xóa nhận xét'),
       tone: 'danger',
     })
-    if (ok) run(() => api.del(`/ai/reviews/${n.id}`), 'Đã xóa nhận xét.')
+    if (ok) run(() => api.del(`/ai/reviews/${n.id}`), tx('Đã xóa nhận xét.'))
   }
 
   const all = reviews.data || []
@@ -295,9 +313,9 @@ export function ReviewsTab({ classId, students }) {
     <div className="space-y-4">
       <form onSubmit={draft} className="card flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
-          <Field label="Chọn học viên để AI soạn nhận xét">
+          <Field label={tx('Chọn học viên để soạn nhận xét')}>
             <select className="input" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
-              <option value="">— Chọn học viên —</option>
+              <option value="">{tx('— Chọn học viên —')}</option>
               {students.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.full_name}
@@ -308,12 +326,47 @@ export function ReviewsTab({ classId, students }) {
         </div>
         <button className="btn-primary" disabled={!studentId || busy}>
           {busy ? <Spinner /> : <Sparkles className="h-4 w-4" />}
-          {busy ? 'Đang xử lý…' : 'AI soạn nháp'}
+          {busy ? tx('Đang xử lý…') : tx('AI soạn nháp')}
         </button>
+        <button type="button" className="btn-ghost" disabled={!studentId || busy} onClick={() => setManual('')}>
+          <Pencil className="h-4 w-4" />{tx('Tự viết')}</button>
+        {manual !== null && (
+          <div className="w-full space-y-2">
+            <textarea
+              className="input min-h-28"
+              value={manual}
+              maxLength={MAX_REVIEW}
+              onChange={(e) => setManual(e.target.value)}
+              placeholder={tx('Nhận xét hoặc việc đã làm với học viên này…')}
+              aria-label={tx('Nhận xét tự viết')}
+              autoFocus
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs tabular-nums text-slate-500">
+                {manual.length}/{MAX_REVIEW}{tx(' ký tự')}{manual.trim().length < MIN_REVIEW && (
+                  <span className="text-amber-700">{tx(' · tối thiểu ')}{MIN_REVIEW}{tx(' ký tự')}</span>
+                )}
+              </span>
+              <span className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn-primary btn-sm"
+                  disabled={!studentId || busy || manual.trim().length < MIN_REVIEW}
+                  onClick={saveManual}
+                >
+                  <Save className="h-4 w-4" />{tx('Lưu nháp')}</button>
+                <button type="button" className="btn-ghost btn-sm" onClick={() => setManual(null)}>
+                  <X className="h-4 w-4" />{tx('Hủy')}</button>
+              </span>
+            </div>
+          </div>
+        )}
       </form>
-      <p className="text-xs text-slate-500">
-        Bản nháp chỉ giáo viên phụ trách lớp và quản trị viên xem được. Học viên và phụ huynh chỉ đọc được sau khi bấm <b>Công bố</b>.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-slate-500">{tx('Bản nháp chỉ giáo viên phụ trách lớp và quản trị viên xem được. Học viên và phụ huynh chỉ đọc được sau khi bấm ')}<b>{tx('Công bố')}</b>.
+        </p>
+        <AiStatusBadge refresh={busy ? 1 : 0} />
+      </div>
       <ErrorBox message={reviews.error} />
 
       {reviews.loading ? (
@@ -322,13 +375,13 @@ export function ReviewsTab({ classId, students }) {
         <>
           {all.length > 0 && (
             <Segmented
-              label="Lọc nhận xét"
+              label={tx('Lọc nhận xét')}
               value={filter}
               onChange={setFilter}
               options={[
-                { value: 'all', label: 'Tất cả', count: all.length },
-                { value: 'draft', label: 'Bản nháp', count: nDraft },
-                { value: 'published', label: 'Đã công bố', count: nPublished },
+                { value: 'all', label: tx('Tất cả'), count: all.length },
+                { value: 'draft', label: tx('Bản nháp'), count: nDraft },
+                { value: 'published', label: tx('Đã công bố'), count: nPublished },
               ]}
             />
           )}
@@ -341,7 +394,7 @@ export function ReviewsTab({ classId, students }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <NameCell name={name(n.student_id)} />
                     <Badge tone={n.status === 'published' ? 'green' : 'amber'}>
-                      {n.status === 'published' ? 'Đã công bố' : 'Bản nháp'}
+                      {n.status === 'published' ? tx('Đã công bố') : tx('Bản nháp')}
                     </Badge>
                     <ProviderBadge provider={n.provider} />
                     <span className="ml-auto text-xs text-slate-500">{fmtDate(n.created_at)}</span>
@@ -353,12 +406,11 @@ export function ReviewsTab({ classId, students }) {
                         value={editing.text}
                         maxLength={MAX_REVIEW}
                         onChange={(e) => setEditing({ ...editing, text: e.target.value })}
-                        aria-label="Nội dung nhận xét"
+                        aria-label={tx('Nội dung nhận xét')}
                         autoFocus
                       />
                       <div className="mt-1 text-right text-xs tabular-nums text-slate-500">
-                        {editing.text.length}/{MAX_REVIEW} ký tự
-                        {len < MIN_REVIEW && <span className="text-amber-700"> · tối thiểu {MIN_REVIEW} ký tự</span>}
+                        {editing.text.length}/{MAX_REVIEW}{tx(' ký tự')}{len < MIN_REVIEW && <span className="text-amber-700">{tx(' · tối thiểu ')}{MIN_REVIEW}{tx(' ký tự')}</span>}
                       </div>
                     </div>
                   ) : (
@@ -374,52 +426,40 @@ export function ReviewsTab({ classId, students }) {
                             run(async () => {
                               await api.patch(`/ai/reviews/${n.id}`, { content: editing.text })
                               setEditing(null)
-                            }, 'Đã lưu nội dung.')
+                            }, tx('Đã lưu nội dung.'))
                           }
                         >
-                          <Save className="h-4 w-4" />
-                          Lưu
-                        </button>
+                          <Save className="h-4 w-4" />{tx('Lưu')}</button>
                         <button className="btn-ghost btn-sm" onClick={() => setEditing(null)}>
-                          <X className="h-4 w-4" />
-                          Hủy
-                        </button>
+                          <X className="h-4 w-4" />{tx('Hủy')}</button>
                       </>
                     ) : (
                       <>
                         <button className="btn-ghost btn-sm" onClick={() => setEditing({ id: n.id, text: n.content })}>
-                          <Pencil className="h-4 w-4" />
-                          Sửa
-                        </button>
+                          <Pencil className="h-4 w-4" />{tx('Sửa')}</button>
                         {n.status === 'draft' ? (
                           <button
                             className="btn-primary btn-sm"
                             disabled={busy}
                             onClick={() =>
-                              run(() => api.post(`/ai/reviews/${n.id}/publish`), 'Đã công bố cho học viên và phụ huynh.')
+                              run(() => api.post(`/ai/reviews/${n.id}/publish`), tx('Đã công bố cho học viên và phụ huynh.'))
                             }
                           >
-                            <Send className="h-4 w-4" />
-                            Công bố
-                          </button>
+                            <Send className="h-4 w-4" />{tx('Công bố')}</button>
                         ) : (
                           <button
                             className="btn-ghost btn-sm"
                             disabled={busy}
-                            onClick={() => run(() => api.post(`/ai/reviews/${n.id}/unpublish`), 'Đã thu hồi về bản nháp.')}
+                            onClick={() => run(() => api.post(`/ai/reviews/${n.id}/unpublish`), tx('Đã thu hồi về bản nháp.'))}
                           >
-                            <EyeOff className="h-4 w-4" />
-                            Thu hồi
-                          </button>
+                            <EyeOff className="h-4 w-4" />{tx('Thu hồi')}</button>
                         )}
                         <button
                           className="btn-ghost btn-sm text-rose-600 hover:!bg-rose-50"
                           disabled={busy}
                           onClick={() => remove(n)}
                         >
-                          <Trash2 className="h-4 w-4" />
-                          Xóa
-                        </button>
+                          <Trash2 className="h-4 w-4" />{tx('Xóa')}</button>
                       </>
                     )}
                   </div>
@@ -427,12 +467,10 @@ export function ReviewsTab({ classId, students }) {
               )
             })}
             {all.length === 0 && (
-              <EmptyState icon={MessageSquareText} title="Chưa có nhận xét nào cho lớp này">
-                Chọn một học viên ở trên để AI soạn bản nháp, rồi bạn chỉnh sửa và công bố.
-              </EmptyState>
+              <EmptyState icon={MessageSquareText} title={tx('Chưa có nhận xét nào cho lớp này')}>{tx('Chọn một học viên ở trên để AI soạn bản nháp hoặc bấm Tự viết, rồi chỉnh sửa và công bố.')}</EmptyState>
             )}
             {all.length > 0 && shown.length === 0 && (
-              <EmptyState icon={MessageSquareText} title="Không có nhận xét nào trong mục này" />
+              <EmptyState icon={MessageSquareText} title={tx('Không có nhận xét nào trong mục này')} />
             )}
           </div>
         </>
@@ -453,9 +491,7 @@ export function PublishedReviews({ studentId }) {
       <div className="flex items-center gap-2 font-semibold text-slate-900">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
           <MessageSquareText className="h-[18px] w-[18px]" />
-        </span>
-        Nhận xét của giáo viên
-      </div>
+        </span>{tx('Nhận xét của giáo viên')}</div>
       {data.map((n) => (
         <div key={n.id} className="rounded-xl border-l-4 border-brand-300 bg-slate-50 px-4 py-3">
           <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{n.content}</p>

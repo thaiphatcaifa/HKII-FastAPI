@@ -18,8 +18,10 @@ from app.models import (
     Attendance,
     AttendanceStatus,
     Classroom,
+    CoursePrice,
     Enrollment,
     ParentStudent,
+    PromoCode,
     Role,
     Score,
     TuitionRecord,
@@ -27,6 +29,34 @@ from app.models import (
     User,
 )
 from app.security import hash_password
+from app.services import pricing
+
+
+# Giá niêm yết (đơn giá mỗi buổi, số buổi, học liệu) và mã khuyến mãi mẫu
+DEMO_PRICES = {
+    "IELTS-A1": (150_000, 24, 200_000),
+    "IELTS-B2": (180_000, 24, 250_000),
+    "GIAOTIEP-1": (100_000, 12, 100_000),
+    "IELTS-C1": (220_000, 24, 300_000),
+}
+DEMO_PROMOS = (("KHAIGIANG10", 10, "Ưu đãi khai giảng"), ("SUKIEN20", 20, "Ưu đãi sự kiện"))
+
+
+# Địa chỉ mẫu thuộc miền .example (không gửi được đi đâu)
+DEMO_EMAILS = {"gv.lan": "gv.lan@educenter.example", "gv.minh": "gv.minh@educenter.example"}
+
+
+def ensure_reference_data(db: Session) -> None:
+    """Nạp bảng giá và mã khuyến mãi mẫu khi hai bảng còn trống (kể cả CSDL đã có dữ liệu từ trước)."""
+    if db.scalar(select(CoursePrice.class_id).limit(1)) is None:
+        for classroom in db.scalars(select(Classroom).where(Classroom.code.in_(list(DEMO_PRICES)))):
+            unit, sessions, materials = DEMO_PRICES[classroom.code]
+            db.add(CoursePrice(class_id=classroom.id, unit_price=unit, sessions=sessions, materials_fee=materials))
+    if db.scalar(select(PromoCode.id).limit(1)) is None:
+        db.add_all([PromoCode(code=c, percent=p, description=d) for c, p, d in DEMO_PROMOS])
+    for user in db.scalars(select(User).where(User.username.in_(list(DEMO_EMAILS)), User.email.is_(None))):
+        user.email = DEMO_EMAILS[user.username]
+    db.commit()
 
 
 def seed_if_empty(db: Session) -> bool:
@@ -62,9 +92,12 @@ def seed_if_empty(db: Session) -> bool:
         Classroom(code="IELTS-A1", name="IELTS Foundation A1", schedule="T2-T4 18:00", teacher_id=teachers[0].id),
         Classroom(code="IELTS-B2", name="IELTS Intermediate B2", schedule="T3-T5 19:30", teacher_id=teachers[0].id),
         Classroom(code="GIAOTIEP-1", name="Giao tiếp cơ bản", schedule="T7 09:00", teacher_id=teachers[1].id),
+        # Lớp mới mở, chưa có học viên và chưa phân công: dùng để demo xóa lớp trống
+        Classroom(code="IELTS-C1", name="IELTS Advanced C1", schedule="T6 18:00"),
     ]
     db.add_all(classes)
     db.flush()
+    ensure_reference_data(db)
 
     membership = {
         classes[0].id: students[0:4],
@@ -111,11 +144,19 @@ def seed_if_empty(db: Session) -> bool:
         else:
             # Khoản chưa đóng đã qua hạn thì ghi luôn là quá hạn, để ngay sau khi seed có đủ 3 trạng thái
             status = TuitionStatus.overdue if due < today else TuitionStatus.unpaid
+        # Học phí = giá niêm yết của lớp trừ mã khuyến mãi (nếu có), nên giữa các học viên có thể khác nhau
+        classroom = classes[i % 3]
+        code = rng.choice([None, "KHAIGIANG10", "SUKIEN20"])
+        percent = dict((c, p) for c, p, _ in DEMO_PROMOS).get(code, 0)
+        base = pricing.base_amount(*DEMO_PRICES[classroom.code])
         db.add(
             TuitionRecord(
                 student_id=s.id,
-                class_id=classes[i % 3].id,
-                amount=Decimal(rng.choice([1_500_000, 2_200_000, 3_000_000])),
+                class_id=classroom.id,
+                amount=pricing.apply_discount(base, percent)[1],
+                base_amount=base,
+                discount_percent=percent,
+                promo_code=code,
                 due_date=due,
                 status=status,
                 paid_at=dt.datetime.now(dt.timezone.utc) if paid else None,

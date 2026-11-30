@@ -27,12 +27,14 @@ from app.params import IdPath
 from app.schemas import (
     AdviceIn,
     AdviceOut,
+    AiStatusOut,
     ReviewCreateIn,
+    ReviewManualIn,
     ReviewOut,
     ReviewUpdateIn,
     RiskOut,
 )
-from app.services import insights, insights_ai
+from app.services import advice_rules, gemini, insights, insights_ai
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 staff = require_roles(Role.admin, Role.teacher)
@@ -55,12 +57,17 @@ def _to_risk(item: insights.StudentInsight) -> RiskOut:
     )
 
 
-def _insight_for(db: Session, user: User, class_id: int, student_id: int) -> insights.StudentInsight:
-    """Kiểm tra quyền + học viên có trong lớp, rồi tính số liệu của học viên đó."""
+def _check_class_student(db: Session, user: User, class_id: int, student_id: int) -> None:
+    """Lớp tồn tại, người dùng phụ trách lớp, học viên có trong lớp."""
     classroom = get_class_or_404(db, class_id)
     ensure_can_manage_class(user, classroom)
     if crud.classes.get_enrollment(db, class_id, student_id) is None:
         raise NotFoundError("Học viên không thuộc lớp này.")
+
+
+def _insight_for(db: Session, user: User, class_id: int, student_id: int) -> insights.StudentInsight:
+    """Kiểm tra quyền + học viên có trong lớp, rồi tính số liệu của học viên đó."""
+    _check_class_student(db, user, class_id, student_id)
     student = crud.users.get_by_id(db, student_id)
     return insights.assess_student(db, class_id, student_id, student.full_name)
 
@@ -81,6 +88,12 @@ def _review_for_staff(db: Session, user: User, note_id: int) -> AiNote:
     return note
 
 
+@router.get("/status", response_model=AiStatusOut)
+def ai_status(_: User = Depends(current_user)):
+    """Trạng thái dịch vụ AI theo lần gọi gần nhất: Tốt, Quá tải, Không hoạt động, Cần kiểm tra chi phí."""
+    return gemini.current_status()
+
+
 # ---------- Cảnh báo rủi ro ----------
 @router.get("/risk", response_model=list[RiskOut])
 def class_risk(
@@ -98,14 +111,15 @@ def class_risk(
     return [_to_risk(i) for i in items]
 
 
-def _prepare_advice(db: Session, user: User, data: AdviceIn) -> insights.StudentInsight:
+def _prepare_advice(db: Session, user: User, data: AdviceIn) -> tuple[insights.StudentInsight, list]:
     """Phần truy vấn đồng bộ trước khi gọi AI. Đóng session để trả kết nối về pool trong lúc chờ Gemini."""
     item = _insight_for(db, user, data.class_id, data.student_id)
     if not item.factors:
         raise BadRequestError("Học viên chưa có dấu hiệu rủi ro nên không cần gợi ý hành động.")
     _check_quota(db, user)
+    matches = advice_rules.matches_for(db, data.class_id, item)
     db.close()
-    return item
+    return item, matches
 
 
 @router.post("/risk/advice", response_model=AdviceOut, status_code=201)
@@ -115,8 +129,8 @@ async def risk_advice(data: AdviceIn, db: Session = Depends(get_db), user: User 
     Ví dụ `async def`: chờ Gemini bằng httpx.AsyncClient nên event loop vẫn phục vụ request khác. SQLAlchemy ở đây
     là đồng bộ, nên mọi truy vấn trong hàm này phải đi qua `run_in_threadpool` để không chặn event loop.
     """
-    item = await run_in_threadpool(_prepare_advice, db, user, data)
-    content, provider = await insights_ai.generate_advice(item)
+    item, matches = await run_in_threadpool(_prepare_advice, db, user, data)
+    content, provider = await insights_ai.generate_advice(item, matches)
     note = await run_in_threadpool(
         crud.ai_notes.create_note,
         db,
@@ -128,7 +142,7 @@ async def risk_advice(data: AdviceIn, db: Session = Depends(get_db), user: User 
         provider=provider,
     )
     logger.info("%s xin gợi ý hành động (%s) cho học viên id=%d", user.username, provider, data.student_id)
-    return note
+    return AdviceOut.model_validate(note).model_copy(update={"sources": [m.basis for m in matches]})
 
 
 # ---------- Nhận xét học viên ----------
@@ -148,6 +162,23 @@ def create_review(data: ReviewCreateIn, db: Session = Depends(get_db), user: Use
         provider=provider,
     )
     logger.info("%s tạo nháp nhận xét (%s) cho học viên id=%d", user.username, provider, data.student_id)
+    return note
+
+
+@router.post("/reviews/manual", response_model=ReviewOut, status_code=201)
+def create_manual_review(data: ReviewManualIn, db: Session = Depends(get_db), user: User = Depends(staff)):
+    """Giáo viên tự viết nhận xét hoặc ghi chú xử lý, dùng được cả khi AI không hoạt động. Lưu thành bản NHÁP."""
+    _check_class_student(db, user, data.class_id, data.student_id)
+    note = crud.ai_notes.create_note(
+        db,
+        kind=AiNoteKind.review,
+        class_id=data.class_id,
+        student_id=data.student_id,
+        author_id=user.id,
+        content=data.content,
+        provider=crud.ai_notes.MANUAL_PROVIDER,
+    )
+    logger.info("%s tự viết nhận xét cho học viên id=%d", user.username, data.student_id)
     return note
 
 

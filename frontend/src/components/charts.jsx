@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ProgressBar, fmtDate } from './ui'
+import { tx } from '../i18n'
 
 // Các biểu đồ vẽ bằng SVG thuần, không cần thêm thư viện.
 
@@ -91,10 +92,10 @@ export function BarList({ items }) {
 }
 
 const STRIP = {
-  present: ['bg-emerald-500', 'Có mặt'],
-  late: ['bg-amber-400', 'Đi trễ'],
-  absent: ['bg-rose-500', 'Vắng'],
-  excused: ['bg-sky-400', 'Vắng có phép'],
+  present: ['bg-emerald-500', tx('Có mặt')],
+  late: ['bg-amber-400', tx('Đi trễ')],
+  absent: ['bg-rose-500', tx('Vắng')],
+  excused: ['bg-sky-400', tx('Vắng có phép')],
 }
 
 const MAX_DAYS = 10
@@ -117,7 +118,7 @@ export function AttendanceStrip({ records, classLabel = (id) => `Lớp #${id}`, 
   return (
     <div>
       <p className="mb-3 text-xs text-slate-600">
-        {dates.length} ngày học gần nhất{classIds.length > 1 ? `, ${classIds.length} lớp` : ''}
+        {dates.length}{tx(' ngày học gần nhất')}{classIds.length > 1 ? tx(', {0} lớp', [classIds.length]) : ''}
       </p>
       <div className="space-y-1.5" aria-hidden="true">
         {classIds.map((cid) => (
@@ -137,7 +138,7 @@ export function AttendanceStrip({ records, classLabel = (id) => `Lớp #${id}`, 
                 ) : (
                   <span
                     key={d}
-                    title={`${fmtDate(d)} · ${classLabel(cid)}: không có buổi học`}
+                    title={tx('{0} · {1}: không có buổi học', [fmtDate(d), classLabel(cid)])}
                     className="h-6 min-w-0 flex-1 rounded-md bg-slate-100 ring-1 ring-inset ring-slate-200 sm:h-8"
                   />
                 )

@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.crud.common import paginate
-from app.models import AiNote, AiNoteKind, AiNoteStatus, utcnow
+from app.models import AiNote, AiNoteKind, AiNoteStatus, Attendance, utcnow
 
 
 def get_note(db: Session, note_id: int, kind: AiNoteKind | None = None) -> AiNote | None:
@@ -15,14 +15,35 @@ def get_note(db: Session, note_id: int, kind: AiNoteKind | None = None) -> AiNot
     return note
 
 
+# Nội dung giáo viên tự viết, không qua AI nên không tính vào giới hạn lượt
+MANUAL_PROVIDER = "teacher"
+
+
 def count_since(db: Session, author_id: int, since: dt.datetime) -> int:
-    """Số lượt AI người này đã dùng kể từ mốc `since` (tính cả nhận xét lẫn gợi ý)."""
+    """Số lượt AI người này đã dùng kể từ mốc `since` (tính cả nhận xét lẫn gợi ý, bỏ bản tự viết)."""
     return (
         db.scalar(
-            select(func.count()).select_from(AiNote).where(AiNote.author_id == author_id, AiNote.created_at >= since)
+            select(func.count())
+            .select_from(AiNote)
+            .where(AiNote.author_id == author_id, AiNote.created_at >= since, AiNote.provider != MANUAL_PROVIDER)
         )
         or 0
     )
+
+
+def class_session_dates(db: Session, class_id: int) -> list[dt.date]:
+    """Các ngày đã điểm danh của lớp (cũ -> mới): dùng để đánh số thứ tự buổi học."""
+    query = select(Attendance.date).where(Attendance.class_id == class_id).distinct().order_by(Attendance.date)
+    return list(db.scalars(query).all())
+
+
+def student_attendance(db: Session, class_id: int, student_id: int):
+    query = (
+        select(Attendance.date, Attendance.status)
+        .where(Attendance.class_id == class_id, Attendance.student_id == student_id)
+        .order_by(Attendance.date)
+    )
+    return [(row.date, row.status) for row in db.execute(query)]
 
 
 def create_note(

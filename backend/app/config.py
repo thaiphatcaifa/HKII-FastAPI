@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
     coach_daily_limit: int = 20
+    # Cho phép file app/data/writing_task2.local.json (nếu có) ghi đè tiêu chí và đề công khai
+    writing_local_override: bool = True
     # Nhận xét học viên + gợi ý hành động: số lượt AI mỗi giáo viên được dùng trong một ngày (tính theo UTC)
     ai_daily_limit: int = 30
 
@@ -37,6 +39,19 @@ class Settings(BaseSettings):
     # Tự động đánh dấu học phí quá hạn (chạy nền). Tương đương tuitionAutoOverdue của Firebase.
     auto_overdue_enabled: bool = True
     overdue_refresh_seconds: int = 3600
+
+    # Việc chạy theo giờ Việt Nam trong tiến trình API
+    scheduler_enabled: bool = True
+    reconcile_time: str = "08:30"  # đối soát học phí
+    digest_time: str = "07:00"  # email gợi ý hành động cho giáo viên
+
+    # Gửi email thật khi có SMTP_HOST; bỏ trống thì chỉ ghi vào hộp thư đi (mô phỏng)
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str = "no-reply@educenter.example"
+    smtp_starttls: bool = True
 
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
 

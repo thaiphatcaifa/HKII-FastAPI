@@ -50,6 +50,7 @@ def create_user(data: UserCreate, db: Session = Depends(get_db), admin: User = D
         full_name=data.full_name,
         password_hash=hash_password(data.password),
         role=data.role,
+        email=data.email,
     )
     logger.info("Admin %s tạo tài khoản %s (%s)", admin.username, user.username, user.role.value)
     return user
@@ -155,6 +156,7 @@ def update_user(
         role=data.role,
         is_active=data.is_active,
         password_hash=hash_password(data.password) if data.password is not None else None,
+        email=data.email,
     )
     logger.info("Admin %s cập nhật tài khoản %s", admin.username, updated.username)
     return updated

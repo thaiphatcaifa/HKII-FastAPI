@@ -20,12 +20,14 @@ import { ReviewsTab, RiskTab } from '../components/AiTabs'
 import { useConfirm, useToast } from '../components/feedback'
 import Hero from '../components/Hero'
 import Tabs from '../components/Tabs'
+import { scheduleWeekdays, weekdayOf } from '../schedule'
 import {
   ATTENDANCE,
   Avatar,
   Badge,
   ClassMark,
   EmptyRow,
+  EmptyState,
   ErrorBox,
   Field,
   Loading,
@@ -44,6 +46,7 @@ import {
   scoreKindLabel,
   useAsync,
 } from '../components/ui'
+import { tx } from '../i18n'
 
 const today = () => {
   const d = new Date()
@@ -89,7 +92,7 @@ function StudentsTab({ classId, code, students, reload }) {
     try {
       await api.post(`/classes/${classId}/students`, { student_id: Number(pick) })
       setPick('')
-      toast.success(`Đã thêm ${added?.full_name || 'học viên'} vào lớp.`)
+      toast.success(tx('Đã thêm {0} vào lớp.', [added?.full_name || tx('học viên')]))
       await reload()
     } catch (err) {
       toast.error(err.message)
@@ -100,16 +103,16 @@ function StudentsTab({ classId, code, students, reload }) {
 
   const remove = async (s) => {
     const ok = await confirm({
-      title: 'Xóa học viên khỏi lớp?',
-      message: `${s.full_name} sẽ không còn trong danh sách lớp ${code}. Bạn có thể thêm lại sau.`,
-      confirmLabel: 'Xóa khỏi lớp',
+      title: tx('Xóa học viên khỏi lớp?'),
+      message: tx('{0} sẽ không còn trong danh sách lớp {1}. Bạn có thể thêm lại sau.', [s.full_name, code]),
+      confirmLabel: tx('Xóa khỏi lớp'),
       tone: 'danger',
     })
     if (!ok) return
     setRemovingId(s.id)
     try {
       await api.del(`/classes/${classId}/students/${s.id}`)
-      toast.success(`Đã xóa ${s.full_name} khỏi lớp.`)
+      toast.success(tx('Đã xóa {0} khỏi lớp.', [s.full_name]))
       await reload()
     } catch (err) {
       toast.error(err.message)
@@ -123,9 +126,9 @@ function StudentsTab({ classId, code, students, reload }) {
       {isAdmin && (
         <form onSubmit={add} className="card flex flex-wrap items-end gap-3">
           <div className="min-w-56 flex-1">
-            <Field label="Thêm học viên vào lớp">
+            <Field label={tx('Thêm học viên vào lớp')}>
               <select className="input" value={pick} onChange={(e) => setPick(e.target.value)}>
-                <option value="">— Chọn học viên —</option>
+                <option value="">{tx('— Chọn học viên —')}</option>
                 {candidates.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.full_name} ({s.username})
@@ -135,21 +138,19 @@ function StudentsTab({ classId, code, students, reload }) {
             </Field>
           </div>
           <button className="btn-primary" disabled={!pick || busy}>
-            {busy ? <Spinner /> : <Plus className="h-4 w-4" />}
-            Thêm
-          </button>
+            {busy ? <Spinner /> : <Plus className="h-4 w-4" />}{tx('Thêm')}</button>
         </form>
       )}
       <ErrorBox message={all.error} />
       {students.length > 6 && (
-        <SearchBox className="w-full sm:w-72" value={q} onChange={setQ} placeholder="Tìm học viên trong lớp…" />
+        <SearchBox className="w-full sm:w-72" value={q} onChange={setQ} placeholder={tx('Tìm học viên trong lớp…')} />
       )}
       <div className="card overflow-x-auto !p-0">
         <table className="w-full">
           <thead className="border-b border-slate-200">
             <tr>
-              <th className="th">Học viên</th>
-              <th className="th">Tên đăng nhập</th>
+              <th className="th">{tx('Học viên')}</th>
+              <th className="th">{tx('Tên đăng nhập')}</th>
               <th className="th" />
             </tr>
           </thead>
@@ -167,15 +168,13 @@ function StudentsTab({ classId, code, students, reload }) {
                       disabled={removingId === s.id}
                       onClick={() => remove(s)}
                     >
-                      {removingId === s.id ? <Spinner /> : <Trash2 className="h-4 w-4" />}
-                      Xóa khỏi lớp
-                    </button>
+                      {removingId === s.id ? <Spinner /> : <Trash2 className="h-4 w-4" />}{tx('Xóa khỏi lớp')}</button>
                   )}
                 </td>
               </tr>
             ))}
             {shown.length === 0 && (
-              <EmptyRow cols={3}>{students.length === 0 ? 'Lớp chưa có học viên.' : 'Không tìm thấy học viên phù hợp.'}</EmptyRow>
+              <EmptyRow cols={3}>{students.length === 0 ? tx('Lớp chưa có học viên.') : tx('Không tìm thấy học viên phù hợp.')}</EmptyRow>
             )}
           </tbody>
         </table>
@@ -187,7 +186,7 @@ function StudentsTab({ classId, code, students, reload }) {
 // Nút chọn trạng thái điểm danh (có mặt, trễ, vắng, vắng có phép)
 function StatusChips({ name, value, onChange }) {
   return (
-    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Trạng thái của ${name}`}>
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={tx('Trạng thái của {0}', [name])}>
       {Object.entries(ATTENDANCE).map(([key, { label, tone }]) => {
         const on = value === key
         return (
@@ -210,8 +209,10 @@ function StatusChips({ name, value, onChange }) {
 }
 
 // ---------- Tab: điểm danh ----------
-function AttendanceTab({ classId, students }) {
+function AttendanceTab({ classId, students, schedule }) {
   const toast = useToast()
+  const { user } = useAuth()
+  const [recorded, setRecorded] = useState(false) // ngày đang chọn đã có điểm danh lưu sẵn
   const [date, setDate] = useState(today())
   const [rows, setRows] = useState({})
   const [baseline, setBaseline] = useState('') // trạng thái lúc tải hoặc lúc lưu gần nhất, để biết có thay đổi chưa lưu
@@ -234,6 +235,7 @@ function AttendanceTab({ classId, students }) {
         })
         setRows(next)
         setBaseline(JSON.stringify(next))
+        setRecorded(existing.length > 0)
       })
       .catch((e) => !cancelled && setError(e.message))
       .finally(() => !cancelled && setLoadingDay(false))
@@ -260,7 +262,8 @@ function AttendanceTab({ classId, students }) {
         })),
       })
       setBaseline(JSON.stringify(rows))
-      toast.success(`Đã lưu điểm danh ngày ${fmtDate(date)}.`)
+      setRecorded(true)
+      toast.success(tx('Đã lưu điểm danh ngày {0}.', [fmtDate(date)]))
     } catch (err) {
       setError(err.message)
     } finally {
@@ -269,12 +272,26 @@ function AttendanceTab({ classId, students }) {
   }
 
   if (students.length === 0) {
-    return <p className="card text-sm text-slate-500">Lớp chưa có học viên để điểm danh.</p>
+    return <p className="card text-sm text-slate-500">{tx('Lớp chưa có học viên để điểm danh.')}</p>
+  }
+
+  // Theo lịch dạy: giáo viên chỉ điểm danh ngày có lớp; buổi đã lưu (ví dụ học bù) vẫn xem và sửa được
+  const days = scheduleWeekdays(schedule)
+  const offDay = Boolean(date) && days.length > 0 && !days.includes(weekdayOf(date))
+  if (offDay && !recorded && !loadingDay && user.role === 'teacher') {
+    return (
+      <div className="space-y-4">
+        <Field label={tx('Ngày học')}>
+          <input className="input !w-auto" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
+        <EmptyState icon={CalendarCheck} title={date === today() ? tx('Ngày hôm nay bạn không có lớp') : tx('Ngày {0} bạn không có lớp', [fmtDate(date)])}>{tx('Lịch của lớp: ')}{schedule}{tx('. Chọn một ngày có lịch học để điểm danh.')}</EmptyState>
+      </div>
+    )
   }
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Ngày học">
+        <Field label={tx('Ngày học')}>
           <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
         <button
@@ -283,14 +300,13 @@ function AttendanceTab({ classId, students }) {
           onClick={() =>
             setRows((r) => Object.fromEntries(students.map((st) => [st.id, { status: 'present', note: r[st.id]?.note || '' }])))
           }
-        >
-          Tất cả có mặt
-        </button>
+        >{tx('Tất cả có mặt')}</button>
         <button className="btn-primary" onClick={save} disabled={busy || loadingDay || !dirty}>
           {busy && <Spinner />}
-          {busy ? 'Đang lưu…' : 'Lưu điểm danh'}
+          {busy ? tx('Đang lưu…') : tx('Lưu điểm danh')}
         </button>
-        {dirty && !loadingDay && <Badge tone="amber">Có thay đổi chưa lưu</Badge>}
+        {dirty && !loadingDay && <Badge tone="amber">{tx('Có thay đổi chưa lưu')}</Badge>}
+        {offDay && !loadingDay && <Badge tone="blue">{tx('Ngày ngoài lịch (học bù)')}</Badge>}
       </div>
       <ErrorBox message={error} />
       <div className="flex flex-wrap gap-2" aria-live="polite">
@@ -312,8 +328,8 @@ function AttendanceTab({ classId, students }) {
             />
             <input
               className="input"
-              placeholder="Ghi chú"
-              aria-label={`Ghi chú của ${s.full_name}`}
+              placeholder={tx('Ghi chú')}
+              aria-label={tx('Ghi chú của {0}', [s.full_name])}
               value={rows[s.id]?.note || ''}
               maxLength={300}
               onChange={(e) => update(s.id, { note: e.target.value })}
@@ -326,9 +342,9 @@ function AttendanceTab({ classId, students }) {
         <table className="w-full">
           <thead className="border-b border-slate-200">
             <tr>
-              <th className="th">Học viên</th>
-              <th className="th">Trạng thái</th>
-              <th className="th">Ghi chú</th>
+              <th className="th">{tx('Học viên')}</th>
+              <th className="th">{tx('Trạng thái')}</th>
+              <th className="th">{tx('Ghi chú')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -347,7 +363,7 @@ function AttendanceTab({ classId, students }) {
                 <td className="td">
                   <input
                     className="input"
-                    aria-label={`Ghi chú của ${s.full_name}`}
+                    aria-label={tx('Ghi chú của {0}', [s.full_name])}
                     value={rows[s.id]?.note || ''}
                     maxLength={300}
                     onChange={(e) => update(s.id, { note: e.target.value })}
@@ -386,7 +402,7 @@ function ScoresTab({ classId, students }) {
         value: Number(form.value),
         max_value: Number(form.max_value),
       })
-      toast.success(`Đã thêm điểm cho ${name(Number(form.student_id))}.`)
+      toast.success(tx('Đã thêm điểm cho {0}.', [name(Number(form.student_id))]))
       setForm({ ...form, value: '' })
       await scores.reload()
     } catch (err) {
@@ -401,7 +417,7 @@ function ScoresTab({ classId, students }) {
     try {
       await api.patch(`/scores/${editing.id}`, { value: Number(editing.value), note: editing.note.trim() })
       setEditing(null)
-      toast.success('Đã cập nhật điểm.')
+      toast.success(tx('Đã cập nhật điểm.'))
       await scores.reload()
     } catch (err) {
       setError(err.message)
@@ -409,16 +425,16 @@ function ScoresTab({ classId, students }) {
   }
   const remove = async (s) => {
     const ok = await confirm({
-      title: 'Xóa điểm này?',
-      message: `Điểm ${fmtScore(s.value)}/${fmtScore(s.max_value)} (${scoreKindLabel(s.kind)}) của ${name(s.student_id)} sẽ bị xóa.`,
-      confirmLabel: 'Xóa điểm',
+      title: tx('Xóa điểm này?'),
+      message: tx('Điểm {0}/{1} ({2}) của {3} sẽ bị xóa.', [fmtScore(s.value), fmtScore(s.max_value), scoreKindLabel(s.kind), name(s.student_id)]),
+      confirmLabel: tx('Xóa điểm'),
       tone: 'danger',
     })
     if (!ok) return
     setError('')
     try {
       await api.del(`/scores/${s.id}`)
-      toast.success('Đã xóa điểm.')
+      toast.success(tx('Đã xóa điểm.'))
       await scores.reload()
     } catch (err) {
       setError(err.message)
@@ -428,9 +444,9 @@ function ScoresTab({ classId, students }) {
   return (
     <div className="space-y-4">
       <form onSubmit={add} className="card grid gap-3 sm:grid-cols-5">
-        <Field label="Học viên">
+        <Field label={tx('Học viên')}>
           <select className="input" value={form.student_id} onChange={set('student_id')} required>
-            <option value="">— Chọn —</option>
+            <option value="">{tx('— Chọn —')}</option>
             {students.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.full_name}
@@ -438,7 +454,7 @@ function ScoresTab({ classId, students }) {
             ))}
           </select>
         </Field>
-        <Field label="Loại điểm">
+        <Field label={tx('Loại điểm')}>
           <input className="input" list="score-kinds" value={form.kind} onChange={set('kind')} required />
           <datalist id="score-kinds">
             <option value="quiz" />
@@ -447,17 +463,15 @@ function ScoresTab({ classId, students }) {
             <option value="homework" />
           </datalist>
         </Field>
-        <Field label="Điểm">
+        <Field label={tx('Điểm')}>
           <input className="input" type="number" step="0.1" min="0" value={form.value} onChange={set('value')} required />
         </Field>
-        <Field label="Tối đa">
+        <Field label={tx('Tối đa')}>
           <input className="input" type="number" step="0.1" min="1" value={form.max_value} onChange={set('max_value')} required />
         </Field>
         <div className="flex items-end">
           <button className="btn-primary w-full" disabled={adding}>
-            {adding ? <Spinner /> : <Plus className="h-4 w-4" />}
-            Thêm điểm
-          </button>
+            {adding ? <Spinner /> : <Plus className="h-4 w-4" />}{tx('Thêm điểm')}</button>
         </div>
       </form>
       <ErrorBox message={error || scores.error} />
@@ -468,10 +482,10 @@ function ScoresTab({ classId, students }) {
           <table className="w-full">
             <thead className="border-b border-slate-200">
               <tr>
-                <th className="th">Học viên</th>
-                <th className="th">Loại</th>
-                <th className="th">Điểm</th>
-                <th className="th">Ghi chú</th>
+                <th className="th">{tx('Học viên')}</th>
+                <th className="th">{tx('Loại')}</th>
+                <th className="th">{tx('Điểm')}</th>
+                <th className="th">{tx('Ghi chú')}</th>
                 <th className="th" />
               </tr>
             </thead>
@@ -493,7 +507,7 @@ function ScoresTab({ classId, students }) {
                           max={s.max_value}
                           value={editing.value}
                           onChange={(e) => setEditing({ ...editing, value: e.target.value })}
-                          aria-label="Điểm"
+                          aria-label={tx('Điểm')}
                           required
                           autoFocus
                         />
@@ -506,18 +520,14 @@ function ScoresTab({ classId, students }) {
                         maxLength={300}
                         value={editing.note}
                         onChange={(e) => setEditing({ ...editing, note: e.target.value })}
-                        aria-label="Ghi chú"
+                        aria-label={tx('Ghi chú')}
                       />
                     </td>
                     <td className="td text-right">
                       <div className="flex justify-end gap-2">
-                        <button className="btn-primary btn-sm" onClick={saveEdit}>
-                          Lưu
-                        </button>
+                        <button className="btn-primary btn-sm" onClick={saveEdit}>{tx('Lưu')}</button>
                         <button type="button" className="btn-ghost btn-sm" onClick={() => setEditing(null)}>
-                          <X className="h-4 w-4" />
-                          Hủy
-                        </button>
+                          <X className="h-4 w-4" />{tx('Hủy')}</button>
                       </div>
                     </td>
                   </tr>
@@ -537,19 +547,15 @@ function ScoresTab({ classId, students }) {
                           className="btn-ghost btn-sm"
                           onClick={() => setEditing({ id: s.id, value: String(s.value), note: s.note || '' })}
                         >
-                          <Pencil className="h-4 w-4" />
-                          Sửa
-                        </button>
+                          <Pencil className="h-4 w-4" />{tx('Sửa')}</button>
                         <button className="btn-ghost btn-sm text-rose-600 hover:!bg-rose-50" onClick={() => remove(s)}>
-                          <Trash2 className="h-4 w-4" />
-                          Xóa
-                        </button>
+                          <Trash2 className="h-4 w-4" />{tx('Xóa')}</button>
                       </div>
                     </td>
                   </tr>
                 ),
               )}
-              {(scores.data || []).length === 0 && <EmptyRow cols={5}>Chưa có điểm nào.</EmptyRow>}
+              {(scores.data || []).length === 0 && <EmptyRow cols={5}>{tx('Chưa có điểm nào.')}</EmptyRow>}
             </tbody>
           </table>
         </div>
@@ -568,7 +574,7 @@ function ReportTab({ classId, code }) {
     setExporting(true)
     try {
       await download(`/reports/class/${classId}/export.xlsx`, `bao-cao-lop-${code}.xlsx`)
-      toast.success('Đã tải báo cáo lớp.')
+      toast.success(tx('Đã tải báo cáo lớp.'))
     } catch (err) {
       toast.error(err.message)
     } finally {
@@ -582,39 +588,37 @@ function ReportTab({ classId, code }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard icon={Users} tone="sky" label="Học viên" value={r.student_count} />
+        <StatCard icon={Users} tone="sky" label={tx('Học viên')} value={r.student_count} />
         <StatCard
           icon={CalendarCheck}
           tone="emerald"
-          label="Chuyên cần trung bình"
+          label={tx('Chuyên cần trung bình')}
           value={percent(r.average_attendance_rate)}
         />
         <StatCard
           icon={GraduationCap}
           tone="brand"
-          label="Điểm trung bình"
+          label={tx('Điểm trung bình')}
           value={r.average_score_10 === null ? '—' : fmtScore(r.average_score_10)}
-          hint="Thang điểm 10"
+          hint={tx('Thang điểm 10')}
         />
       </div>
       <div className="flex justify-end">
         <button className="btn-ghost" onClick={exportXlsx} disabled={exporting}>
-          {exporting ? <Spinner /> : <Download className="h-4 w-4" />}
-          Xuất Excel
-        </button>
+          {exporting ? <Spinner /> : <Download className="h-4 w-4" />}{tx('Xuất Excel')}</button>
       </div>
       <div className="card overflow-x-auto !p-0">
         <table className="w-full">
           <thead className="border-b border-slate-200">
             <tr>
-              <th className="th">Học viên</th>
-              <th className="th">Số buổi</th>
-              <th className="th">Có mặt</th>
-              <th className="th">Trễ</th>
-              <th className="th">Vắng</th>
-              <th className="th">Có phép</th>
-              <th className="th">Chuyên cần</th>
-              <th className="th">Điểm TB</th>
+              <th className="th">{tx('Học viên')}</th>
+              <th className="th">{tx('Số buổi')}</th>
+              <th className="th">{tx('Có mặt')}</th>
+              <th className="th">{tx('Trễ')}</th>
+              <th className="th">{tx('Vắng')}</th>
+              <th className="th">{tx('Có phép')}</th>
+              <th className="th">{tx('Chuyên cần')}</th>
+              <th className="th">{tx('Điểm TB')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -634,7 +638,7 @@ function ReportTab({ classId, code }) {
                     <ProgressBar
                       value={s.attendance_rate}
                       tone={{ green: 'green', amber: 'amber', red: 'red', gray: 'brand' }[attendanceTone(s.attendance_rate)]}
-                      label={`Chuyên cần của ${s.full_name}`}
+                      label={tx('Chuyên cần của {0}', [s.full_name])}
                     />
                   </div>
                 </td>
@@ -643,7 +647,7 @@ function ReportTab({ classId, code }) {
                 </td>
               </tr>
             ))}
-            {r.students.length === 0 && <EmptyRow cols={8}>Lớp chưa có học viên.</EmptyRow>}
+            {r.students.length === 0 && <EmptyRow cols={8}>{tx('Lớp chưa có học viên.')}</EmptyRow>}
           </tbody>
         </table>
       </div>
@@ -674,7 +678,7 @@ function EditClass({ classroom, onSaved, onCancel }) {
         schedule: form.schedule.trim() || null,
         teacher_id: form.teacher_id === '' ? null : Number(form.teacher_id),
       })
-      toast.success('Đã lưu thông tin lớp.')
+      toast.success(tx('Đã lưu thông tin lớp.'))
       onSaved()
     } catch (err) {
       setError(err.message)
@@ -685,15 +689,15 @@ function EditClass({ classroom, onSaved, onCancel }) {
 
   return (
     <form onSubmit={save} className="card mb-6 grid animate-pop-in gap-3 sm:grid-cols-4">
-      <Field label="Tên lớp">
+      <Field label={tx('Tên lớp')}>
         <input className="input" value={form.name} onChange={set('name')} maxLength={120} required autoFocus />
       </Field>
-      <Field label="Lịch học">
+      <Field label={tx('Lịch học')}>
         <input className="input" value={form.schedule} onChange={set('schedule')} maxLength={200} />
       </Field>
-      <Field label="Giáo viên phụ trách">
+      <Field label={tx('Giáo viên phụ trách')}>
         <select className="input" value={form.teacher_id} onChange={set('teacher_id')}>
-          <option value="">— Chưa phân công —</option>
+          <option value="">{tx('— Chưa phân công —')}</option>
           {(teachers.data || []).map((t) => (
             <option key={t.id} value={t.id}>
               {t.full_name}
@@ -703,12 +707,8 @@ function EditClass({ classroom, onSaved, onCancel }) {
       </Field>
       <div className="flex items-end gap-2">
         <button className="btn-primary flex-1" disabled={busy}>
-          {busy && <Spinner />}
-          Lưu
-        </button>
-        <button type="button" className="btn-ghost" onClick={onCancel}>
-          Hủy
-        </button>
+          {busy && <Spinner />}{tx('Lưu')}</button>
+        <button type="button" className="btn-ghost" onClick={onCancel}>{tx('Hủy')}</button>
       </div>
       <div className="sm:col-span-4">
         <ErrorBox message={error || teachers.error} />
@@ -718,12 +718,12 @@ function EditClass({ classroom, onSaved, onCancel }) {
 }
 
 const TAB_DEFS = [
-  { key: 'students', label: 'Học viên', icon: Users },
-  { key: 'attendance', label: 'Điểm danh', icon: CalendarCheck },
-  { key: 'scores', label: 'Điểm số', icon: GraduationCap },
-  { key: 'report', label: 'Báo cáo', icon: ChartNoAxesColumn },
-  { key: 'risk', label: 'Cảnh báo', icon: ShieldAlert },
-  { key: 'reviews', label: 'Nhận xét AI', icon: MessageSquareText },
+  { key: 'students', label: tx('Học viên'), icon: Users },
+  { key: 'attendance', label: tx('Điểm danh'), icon: CalendarCheck },
+  { key: 'scores', label: tx('Điểm số'), icon: GraduationCap },
+  { key: 'report', label: tx('Báo cáo'), icon: ChartNoAxesColumn },
+  { key: 'risk', label: tx('Cảnh báo'), icon: ShieldAlert },
+  { key: 'reviews', label: tx('Nhận xét AI'), icon: MessageSquareText },
 ]
 
 export default function ClassDetail() {
@@ -747,16 +747,16 @@ export default function ClassDetail() {
   // Xóa lớp: máy chủ chỉ cho xóa lớp trống, lớp còn dữ liệu thì trả 409 kèm lý do để hiện ra thông báo
   const deleteClass = async (classroom) => {
     const ok = await confirm({
-      title: `Xóa lớp ${classroom.code}?`,
-      message: 'Chỉ xóa được lớp trống (không còn học viên, điểm danh, điểm số, học phí, nhận xét AI). Thao tác này không hoàn tác được.',
-      confirmLabel: 'Xóa lớp',
+      title: tx('Xóa lớp {0}?', [classroom.code]),
+      message: tx('Chỉ xóa được lớp trống (không còn học viên, điểm danh, điểm số, học phí, nhận xét AI). Thao tác này không hoàn tác được.'),
+      confirmLabel: tx('Xóa lớp'),
       tone: 'danger',
     })
     if (!ok) return
     setDeleting(true)
     try {
       await api.del(`/classes/${classroom.id}`)
-      toast.success(`Đã xóa lớp ${classroom.code}.`)
+      toast.success(tx('Đã xóa lớp {0}.', [classroom.code]))
       navigate('/classes', { replace: true })
     } catch (err) {
       toast.error(err.message)
@@ -775,27 +775,23 @@ export default function ClassDetail() {
         docTitle={classroom.name}
         eyebrow={classroom.code}
         title={classroom.name}
-        back={{ to: '/classes', label: 'Lớp học' }}
+        back={{ to: '/classes', label: tx('Lớp học') }}
         lead={<ClassMark code={classroom.code} large />}
         chips={[
-          [Users, `${students.length} học viên`],
-          [Clock, classroom.schedule || 'Chưa có lịch học'],
+          [Users, tx('{0} học viên', [students.length])],
+          [Clock, classroom.schedule || tx('Chưa có lịch học')],
         ]}
         action={
           user.role === 'admin' && !editingClass ? (
             <>
               <button className="btn-ghost" onClick={() => setEditingClass(true)}>
-                <Pencil className="h-4 w-4" />
-                Sửa thông tin lớp
-              </button>
+                <Pencil className="h-4 w-4" />{tx('Sửa thông tin lớp')}</button>
               <button
                 className="btn-ghost text-rose-700 hover:border-rose-200 hover:bg-rose-50"
                 onClick={() => deleteClass(classroom)}
                 disabled={deleting}
               >
-                {deleting ? <Spinner /> : <Trash2 className="h-4 w-4" />}
-                Xóa lớp
-              </button>
+                {deleting ? <Spinner /> : <Trash2 className="h-4 w-4" />}{tx('Xóa lớp')}</button>
             </>
           ) : null
         }
@@ -811,7 +807,7 @@ export default function ClassDetail() {
         />
       )}
       <Tabs
-        label="Nội dung lớp học"
+        label={tx('Nội dung lớp học')}
         idPrefix="class-tab"
         value={tab}
         onChange={setTab}
@@ -819,7 +815,7 @@ export default function ClassDetail() {
       />
       <div role="tabpanel" id="class-tab-panel" aria-labelledby={`class-tab-${tab}`}>
         {tab === 'students' && <StudentsTab classId={id} code={classroom.code} students={students} reload={reload} />}
-        {tab === 'attendance' && <AttendanceTab classId={id} students={students} />}
+        {tab === 'attendance' && <AttendanceTab classId={id} students={students} schedule={classroom.schedule} />}
         {tab === 'scores' && <ScoresTab classId={id} students={students} />}
         {tab === 'report' && <ReportTab classId={id} code={classroom.code} />}
         {tab === 'risk' && <RiskTab classId={id} />}

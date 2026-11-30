@@ -26,11 +26,21 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-30}
+      # false: bỏ qua app/data/writing_task2.local.json, dùng đề và tiêu chí công khai
+      WRITING_LOCAL_OVERRIDE: ${WRITING_LOCAL_OVERRIDE:-true}
       SEED_ON_START: ${SEED_ON_START:-true}
       SEED_PASSWORD: ${SEED_PASSWORD:-Hkii@12345}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SLOW_REQUEST_MS: ${SLOW_REQUEST_MS:-500}
+      # Việc chạy theo giờ Việt Nam và email (bỏ trống SMTP_HOST thì chỉ mô phỏng)
+      DIGEST_TIME: ${DIGEST_TIME:-07:00}
+      RECONCILE_TIME: ${RECONCILE_TIME:-08:30}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@educenter.example}
     depends_on:
       db:
         condition: service_healthy

@@ -29,8 +29,10 @@ def list_users(db: Session, *, role: Role | None, q: str | None, skip: int, limi
     return paginate(db, query, skip, limit)
 
 
-def create_user(db: Session, *, username: str, full_name: str, password_hash: str, role: Role) -> User:
-    user = User(username=username, full_name=full_name, password_hash=password_hash, role=role)
+def create_user(
+    db: Session, *, username: str, full_name: str, password_hash: str, role: Role, email: str | None = None
+) -> User:
+    user = User(username=username, full_name=full_name, password_hash=password_hash, role=role, email=email)
     db.add(user)
     db.commit()
     return user
@@ -51,7 +53,10 @@ def update_user(
     role: Role | None = None,
     is_active: bool | None = None,
     password_hash: str | None = None,
+    email: str | None = None,
 ) -> User:
+    if email is not None:
+        user.email = email
     if full_name is not None:
         user.full_name = full_name
     if role is not None:

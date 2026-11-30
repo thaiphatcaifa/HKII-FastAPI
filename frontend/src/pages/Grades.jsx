@@ -14,6 +14,7 @@ import {
   scoreTone,
   useAsync,
 } from '../components/ui'
+import { tx } from '../i18n'
 
 export default function Grades() {
   const { list, studentId, setPicked, loading: pl } = useStudentChoice()
@@ -33,14 +34,14 @@ export default function Grades() {
 
   if (pl || loading) return <Loading />
   if (error) return <ErrorBox message={error} />
-  if (!data) return <p className="text-sm text-slate-500">Chưa có dữ liệu.</p>
+  if (!data) return <p className="text-sm text-slate-500">{tx('Chưa có dữ liệu.')}</p>
 
   const { summary, classes } = data
   const classCode = (id) => classes.find((c) => c.id === id)?.code || `#${id}`
 
   return (
     <>
-      <PageTitle title="Điểm số" subtitle="Từng đầu điểm và điểm trung bình theo lớp (thang 10).">
+      <PageTitle title={tx('Điểm số')} subtitle={tx('Từng đầu điểm và điểm trung bình theo lớp (thang 10).')}>
         <StudentPicker
           list={list}
           value={studentId}
@@ -52,9 +53,7 @@ export default function Grades() {
       </PageTitle>
 
       {summary.length === 0 ? (
-        <EmptyState icon={GraduationCap} title="Chưa có điểm nào">
-          Điểm sẽ hiện ở đây sau khi giáo viên nhập.
-        </EmptyState>
+        <EmptyState icon={GraduationCap} title={tx('Chưa có điểm nào')}>{tx('Điểm sẽ hiện ở đây sau khi giáo viên nhập.')}</EmptyState>
       ) : (
         <>
           <div className="mb-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -72,25 +71,23 @@ export default function Grades() {
                     <span className="rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">
                       {classCode(s.class_id)}
                     </span>
-                    <span className="text-xs text-slate-500">{s.count} đầu điểm</span>
+                    <span className="text-xs text-slate-500">{s.count}{tx(' đầu điểm')}</span>
                   </div>
                   <div className="mt-3 text-3xl font-bold tracking-tight">
                     <Metric tone={scoreTone(s.average_10)}>{s.average_10.toFixed(2)}</Metric>
                   </div>
-                  <div className="mb-2 text-xs text-slate-500">Điểm trung bình, thang 10</div>
+                  <div className="mb-2 text-xs text-slate-500">{tx('Điểm trung bình, thang 10')}</div>
                   <ProgressBar
                     value={s.average_10 / 10}
                     tone={scoreTone(s.average_10)}
-                    label={`Điểm trung bình lớp ${classCode(s.class_id)}`}
+                    label={tx('Điểm trung bình lớp {0}', [classCode(s.class_id)])}
                   />
                 </button>
               )
             })}
           </div>
           <p className="mb-5 text-xs text-slate-600">
-            {summary.length > 1 ? 'Bấm vào một lớp để chỉ xem điểm của lớp đó. ' : ''}
-            Điểm tô màu: từ 8 trở lên là tốt, từ 5 đến dưới 8 là khá, dưới 5 cần cố gắng thêm.
-          </p>
+            {summary.length > 1 ? tx('Bấm vào một lớp để chỉ xem điểm của lớp đó. ') : ''}{tx('Điểm tô màu: từ 8 trở lên là tốt, từ 5 đến dưới 8 là khá, dưới 5 cần cố gắng thêm.')}</p>
 
           <ul className="space-y-3 md:hidden">
             {shown.map((s) => (
@@ -111,10 +108,10 @@ export default function Grades() {
             <table className="w-full">
               <thead className="border-b border-slate-200">
                 <tr>
-                  <th className="th">Lớp</th>
-                  <th className="th">Loại</th>
-                  <th className="th">Điểm</th>
-                  <th className="th">Ghi chú</th>
+                  <th className="th">{tx('Lớp')}</th>
+                  <th className="th">{tx('Loại')}</th>
+                  <th className="th">{tx('Điểm')}</th>
+                  <th className="th">{tx('Ghi chú')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -131,7 +128,7 @@ export default function Grades() {
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-sm text-slate-600">{shown.length} đầu điểm</p>
+          <p className="mt-3 text-sm text-slate-600">{shown.length}{tx(' đầu điểm')}</p>
         </>
       )}
     </>

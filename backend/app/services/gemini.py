@@ -10,6 +10,7 @@ Dự phòng: GEMINI_API_KEY và GEMINI_MODEL đều nhận danh sách cách nhau
 kế tiếp; model quá tải, hết thời gian hay không còn dùng được thì thử model kế tiếp. Hết phương án mới dùng bộ soạn
 theo luật. Cấu hình một khóa, một model chạy đúng như trước.
 """
+import datetime as dt
 import json
 import logging
 import time
@@ -35,6 +36,45 @@ KEY_STATUS = {400, 401, 403, 429}
 # để một lần treo không ăn hết thời gian của các lần sau (một khóa, một model thì vẫn được chờ đủ).
 TRY_SHARE = 0.5
 MIN_TRY_SECONDS = 2.0
+
+
+# ---------- Trạng thái dịch vụ, cho nhãn trên giao diện ----------
+STATE_LABELS = {
+    "ok": "Tốt",
+    "overloaded": "Quá tải",
+    "down": "Không hoạt động",
+    "cost": "Cần kiểm tra chi phí",
+    "unknown": "Chưa kiểm tra",
+}
+# Kết quả lần gọi gần nhất của tiến trình này (khởi động lại thì về "unknown")
+_last: dict = {"state": "unknown", "checked_at": None}
+
+
+def classify(exc: Exception) -> str:
+    """429 là hết hạn mức (cần xem chi phí); lỗi máy chủ hay quá thời gian là quá tải; còn lại là không hoạt động."""
+    if isinstance(exc, httpx.TimeoutException):
+        return "overloaded"
+    status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+    if status == 429:
+        return "cost"
+    if status is not None and status >= 500:
+        return "overloaded"
+    return "down"
+
+
+def _record(state: str) -> None:
+    _last.update(state=state, checked_at=dt.datetime.now(dt.timezone.utc))
+
+
+def reset_status() -> None:
+    """Dùng trong test."""
+    _last.update(state="unknown", checked_at=None)
+
+
+def current_status() -> dict:
+    if not _split(settings.gemini_api_key):
+        return {"state": "down", "label": STATE_LABELS["down"], "checked_at": None}
+    return {"state": _last["state"], "label": STATE_LABELS[_last["state"]], "checked_at": _last["checked_at"]}
 
 
 def _split(value: str | None) -> list[str]:
@@ -129,9 +169,12 @@ def _post(prompt: str, generation_config: dict | None, timeout: float) -> str:
         key, model = plan.current
         try:
             response = httpx.post(**_request_args(prompt, generation_config, key, model), timeout=plan.attempt_timeout())
-            return _read_text(response)
+            text = _read_text(response)
+            _record("ok")
+            return text
         except httpx.HTTPError as exc:
             if not plan.advance(exc):
+                _record(classify(exc))
                 raise
 
 
@@ -139,22 +182,28 @@ def generate_text(prompt: str, timeout: float = 30) -> str:
     return _post(prompt, None, timeout)
 
 
-async def generate_text_async(prompt: str, timeout: float = 30) -> str:
+async def generate_text_async(prompt: str, timeout: float = 30, generation_config: dict | None = None) -> str:
     plan = _Plan(timeout)
     async with httpx.AsyncClient() as client:
         while True:
             key, model = plan.current
             try:
-                response = await client.post(**_request_args(prompt, None, key, model), timeout=plan.attempt_timeout())
-                return _read_text(response)
+                response = await client.post(
+                    **_request_args(prompt, generation_config, key, model), timeout=plan.attempt_timeout()
+                )
+                text = _read_text(response)
+                _record("ok")
+                return text
             except httpx.HTTPError as exc:
                 if not plan.advance(exc):
+                    _record(classify(exc))
                     raise
 
 
-def generate_json(prompt: str, timeout: float = 30):
+def generate_json(prompt: str, timeout: float = 30, generation_config: dict | None = None):
     """Yêu cầu Gemini trả JSON (responseMimeType). Nơi gọi phải kiểm tra lại cấu trúc bằng Pydantic."""
-    text = _post(prompt, {"responseMimeType": "application/json", "temperature": 0.3}, timeout)
+    config = {"responseMimeType": "application/json", "temperature": 0.3, **(generation_config or {})}
+    text = _post(prompt, config, timeout)
     if text.startswith("```"):  # phòng khi mô hình vẫn bọc trong khối mã
         text = text.strip("`").removeprefix("json").strip()
     return json.loads(text)
@@ -173,11 +222,13 @@ def generate_with_fallback(prompt: str, fallback: Callable[[], str], log: loggin
     return fallback(), "rules"
 
 
-async def generate_with_fallback_async(prompt: str, fallback: Callable[[], str], log: logging.Logger) -> tuple[str, str]:
+async def generate_with_fallback_async(
+    prompt: str, fallback: Callable[[], str], log: logging.Logger, generation_config: dict | None = None
+) -> tuple[str, str]:
     """Bản async của generate_with_fallback, cùng quy tắc dự phòng."""
     if settings.gemini_api_key:
         try:
-            text = await generate_text_async(prompt)
+            text = await generate_text_async(prompt, generation_config=generation_config)
             if text:
                 return text, "gemini"
         except GEMINI_ERRORS as exc:

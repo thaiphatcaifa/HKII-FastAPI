@@ -245,6 +245,35 @@ def test_review_permissions_and_validation(client, admin, teacher, student, pare
     assert client.patch(f"/ai/reviews/{advice_id}", json={"content": "Nội dung đủ dài để hợp lệ"}, headers=teacher).status_code == 404
 
 
+def test_manual_review_needs_no_ai_and_no_quota(client, admin, teacher, student, parent, monkeypatch):
+    monkeypatch.setattr(settings, "ai_daily_limit", 1)
+    class_id, ids = scenario(client, admin, teacher)
+    body = {"class_id": class_id, "student_id": ids["hv01"], "content": "  Đã gọi phụ huynh, hẹn học bù thứ Bảy.  "}
+
+    first = client.post("/ai/reviews/manual", json=body, headers=teacher)
+    assert first.status_code == 201, first.text
+    note = first.json()
+    assert note["provider"] == "teacher" and note["status"] == "draft"
+    assert note["content"] == "Đã gọi phụ huynh, hẹn học bù thứ Bảy."
+
+    # Bản tự viết không ăn vào lượt AI: vẫn còn đủ 1 lượt, hết lượt rồi vẫn tự viết được
+    ai_body = {"class_id": class_id, "student_id": ids["hv01"]}
+    assert client.post("/ai/reviews", json=ai_body, headers=teacher).status_code == 201
+    assert client.post("/ai/reviews", json=ai_body, headers=teacher).status_code == 429
+    assert client.post("/ai/reviews/manual", json=body, headers=teacher).status_code == 201
+
+    # Nháp thì gia đình chưa thấy; công bố rồi mới thấy
+    mine = f"/ai/reviews?class_id={class_id}"
+    assert client.get(mine, headers=parent).json() == []
+    assert client.post(f"/ai/reviews/{note['id']}/publish", headers=teacher).status_code == 200
+    assert [n["id"] for n in client.get(mine, headers=parent).json()] == [note["id"]]
+
+    assert client.post("/ai/reviews/manual", json=body, headers=student).status_code == 403
+    assert client.post("/ai/reviews/manual", json={**body, "content": "ngắn   "}, headers=teacher).status_code == 422
+    outsider = {**body, "student_id": user_id(client, admin, "hv05")}
+    assert client.post("/ai/reviews/manual", json=outsider, headers=teacher).status_code == 404
+
+
 def test_ai_daily_limit(client, admin, teacher, monkeypatch):
     monkeypatch.setattr(settings, "ai_daily_limit", 2)
     class_id, ids = scenario(client, admin, teacher)
@@ -264,7 +293,7 @@ def test_gemini_prompt_has_no_personal_data(client, admin, teacher, monkeypatch)
         prompts.append(prompt)
         return "Em học chăm chỉ, hãy giữ vững phong độ nhé."
 
-    async def fake_generate_async(prompt, timeout=30):  # gợi ý hành động đi theo nhánh async
+    async def fake_generate_async(prompt, timeout=30, generation_config=None):  # gợi ý hành động đi theo nhánh async
         return fake_generate(prompt, timeout)
 
     monkeypatch.setattr(settings, "gemini_api_key", "khoa-gia")
@@ -296,7 +325,7 @@ def test_gemini_error_falls_back_to_rules(client, admin, teacher, monkeypatch):
     r = client.post("/ai/reviews", json=body, headers=teacher)
     assert r.status_code == 201 and r.json()["provider"] == "rules"
 
-    async def empty_async(prompt, timeout=30):  # Gemini trả rỗng (gợi ý hành động đi theo nhánh async)
+    async def empty_async(prompt, timeout=30, generation_config=None):  # Gemini trả rỗng (gợi ý hành động đi theo nhánh async)
         return ""
 
     monkeypatch.setattr(gemini, "generate_text_async", empty_async)
@@ -345,7 +374,7 @@ def test_advice_falls_back_when_async_gemini_fails(client, admin, teacher, monke
 def test_advice_releases_db_connection_while_waiting_for_gemini(client, admin, teacher, monkeypatch):
     in_use = []
 
-    async def fake_generate_async(prompt, timeout=30):
+    async def fake_generate_async(prompt, timeout=30, generation_config=None):
         in_use.append(engine.pool.checkedout())
         return "- Gọi phụ huynh"
 
@@ -387,7 +416,7 @@ def test_advice_does_not_block_event_loop(client, admin, teacher, monkeypatch):
     async def run():
         health_served = asyncio.Event()
 
-        async def fake_generate_async(prompt, timeout=30):
+        async def fake_generate_async(prompt, timeout=30, generation_config=None):
             await asyncio.wait_for(health_served.wait(), timeout=10)
             return "- Gọi phụ huynh"
 
