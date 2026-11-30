@@ -33,12 +33,26 @@ _PROMPT = (
     '"strengths": "...", "tips": ["...", "..."]}}\n\n'
     "Quy tắc:\n"
     "- scores: điểm từ 0 đến 10 (có thể lẻ 0.5) cho ngữ pháp, từ vựng, mạch lạc, triển khai ý.\n"
+    "{rubric}"
     "- errors: tối đa 5 lỗi quan trọng nhất. original phải là đoạn trích NGUYÊN VĂN từ bài, "
     "corrected là bản sửa, explanation giải thích ngắn bằng tiếng Việt. Bài không có lỗi thì errors là mảng rỗng. "
     "Không bịa lỗi.\n"
     "- strengths: 1-2 câu tiếng Việt nêu điểm mạnh.\n"
     "- tips: đúng 2 gợi ý cải thiện bằng tiếng Việt.\n\n"
     "---\n{text}\n---"
+)
+
+# Diễn giải mức điểm cho bài viết, để các lần chấm dùng cùng một thước đo (bài nói giữ lời nhắc chung)
+_WRITING_RUBRIC = (
+    "- Thang điểm bài viết, chấm riêng từng tiêu chí, phân vân giữa hai mức thì chọn mức thấp hơn:\n"
+    "  * grammar: 9-10 cấu trúc đa dạng, gần như không lỗi; 7-8 có câu phức, lỗi nhỏ không cản việc hiểu; "
+    "5-6 chủ yếu câu đơn, lặp lỗi thì hoặc mạo từ; 3-4 lỗi dày, khó hiểu; 0-2 hầu như không thành câu.\n"
+    "  * vocabulary: 9-10 chính xác, phong phú, đúng sắc thái; 7-8 đủ rộng, ít chọn sai từ; "
+    "5-6 đủ dùng nhưng lặp, có lỗi chọn từ hoặc chính tả; 3-4 vốn từ hẹp, sai thường xuyên; 0-2 chỉ vài từ rời.\n"
+    "  * coherence: 9-10 ý xếp hợp lý, liên kết tự nhiên; 7-8 trình tự rõ, từ nối phù hợp; "
+    "5-6 theo được ý nhưng nối còn máy móc hoặc thiếu; 3-4 ý rời rạc; 0-2 không theo được.\n"
+    "  * development: 9-10 ý trọn vẹn, có giải thích và ví dụ cụ thể; 7-8 ý chính rõ, phần lớn có dẫn chứng; "
+    "5-6 nêu ý nhưng giải thích sơ sài; 3-4 ít ý hoặc lạc một phần; 0-2 lạc đề hoặc quá ngắn để đánh giá.\n"
 )
 
 _STOPWORDS = {
@@ -83,7 +97,8 @@ def render_feedback(analysis: CoachAnalysis, header: str) -> str:
 
 # ---------- Gemini ----------
 def gemini_analysis(kind: str, text: str) -> CoachAnalysis:
-    data = gemini.generate_json(_PROMPT.format(kind=kind, text=text))  # gọi qua module để test thay thế được
+    prompt = _PROMPT.format(kind=kind, text=text, rubric=_WRITING_RUBRIC if kind == "writing" else "")
+    data = gemini.generate_json(prompt)  # gọi qua module để test thay thế được
     analysis = CoachAnalysis.model_validate(data)
     lowered = text.lower()
     # Chỉ giữ lỗi có thật trong bài và có sửa khác bản gốc (loại lỗi "bịa")
@@ -207,7 +222,7 @@ def generate_feedback(kind: str, text: str) -> CoachResult:
     if settings.gemini_api_key:
         try:
             analysis = gemini_analysis(kind, text)
-            header = f"Nhận xét của Gemini cho bài {kind}:"
+            header = f"Nhận xét của AI cho bài {kind}:"
             return CoachResult(render_feedback(analysis, header), "gemini", analysis, overall_of(analysis.scores))
         except gemini.GEMINI_ERRORS as exc:
             # Không ghi nội dung bài viết hay khóa API, chỉ ghi loại lỗi

@@ -112,6 +112,21 @@ def test_gemini_bad_output_falls_back_to_rules(client, student, monkeypatch, bro
     assert r.json()["analysis"]["scores"]  # vẫn có điểm ước lượng
 
 
+def test_writing_prompt_has_rubric_speaking_does_not(client, student, monkeypatch):
+    prompts = []
+
+    def fake_json(prompt, timeout=30):
+        prompts.append(prompt)
+        return {"scores": {"grammar": 6, "vocabulary": 6, "coherence": 6, "development": 6}}
+
+    monkeypatch.setattr(settings, "gemini_api_key", "khoa-gia")
+    monkeypatch.setattr(gemini, "generate_json", fake_json)
+    assert submit(client, student, GEMINI_TEXT, "writing").status_code == 201
+    assert submit(client, student, GEMINI_TEXT, "speaking").status_code == 201
+    assert "Thang điểm bài viết" in prompts[0] and "* development:" in prompts[0]
+    assert "Thang điểm bài viết" not in prompts[1]
+
+
 def test_analysis_model_clamps_and_filters_scores():
     a = CoachAnalysis.model_validate({"scores": {"grammar": -3, "vocabulary": 11, "x": 5}})
     assert a.scores == {"grammar": 0.0, "vocabulary": 10.0}

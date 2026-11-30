@@ -28,6 +28,7 @@ from app.schemas import (
     AdviceIn,
     AdviceOut,
     ReviewCreateIn,
+    ReviewManualIn,
     ReviewOut,
     ReviewUpdateIn,
     RiskOut,
@@ -55,12 +56,17 @@ def _to_risk(item: insights.StudentInsight) -> RiskOut:
     )
 
 
-def _insight_for(db: Session, user: User, class_id: int, student_id: int) -> insights.StudentInsight:
-    """Kiểm tra quyền + học viên có trong lớp, rồi tính số liệu của học viên đó."""
+def _check_class_student(db: Session, user: User, class_id: int, student_id: int) -> None:
+    """Lớp tồn tại, người dùng phụ trách lớp, học viên có trong lớp."""
     classroom = get_class_or_404(db, class_id)
     ensure_can_manage_class(user, classroom)
     if crud.classes.get_enrollment(db, class_id, student_id) is None:
         raise NotFoundError("Học viên không thuộc lớp này.")
+
+
+def _insight_for(db: Session, user: User, class_id: int, student_id: int) -> insights.StudentInsight:
+    """Kiểm tra quyền + học viên có trong lớp, rồi tính số liệu của học viên đó."""
+    _check_class_student(db, user, class_id, student_id)
     student = crud.users.get_by_id(db, student_id)
     return insights.assess_student(db, class_id, student_id, student.full_name)
 
@@ -148,6 +154,23 @@ def create_review(data: ReviewCreateIn, db: Session = Depends(get_db), user: Use
         provider=provider,
     )
     logger.info("%s tạo nháp nhận xét (%s) cho học viên id=%d", user.username, provider, data.student_id)
+    return note
+
+
+@router.post("/reviews/manual", response_model=ReviewOut, status_code=201)
+def create_manual_review(data: ReviewManualIn, db: Session = Depends(get_db), user: User = Depends(staff)):
+    """Giáo viên tự viết nhận xét hoặc ghi chú xử lý, dùng được cả khi AI không hoạt động. Lưu thành bản NHÁP."""
+    _check_class_student(db, user, data.class_id, data.student_id)
+    note = crud.ai_notes.create_note(
+        db,
+        kind=AiNoteKind.review,
+        class_id=data.class_id,
+        student_id=data.student_id,
+        author_id=user.id,
+        content=data.content,
+        provider=crud.ai_notes.MANUAL_PROVIDER,
+    )
+    logger.info("%s tự viết nhận xét cho học viên id=%d", user.username, data.student_id)
     return note
 
 

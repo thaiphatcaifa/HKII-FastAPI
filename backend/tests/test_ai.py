@@ -245,6 +245,35 @@ def test_review_permissions_and_validation(client, admin, teacher, student, pare
     assert client.patch(f"/ai/reviews/{advice_id}", json={"content": "Nội dung đủ dài để hợp lệ"}, headers=teacher).status_code == 404
 
 
+def test_manual_review_needs_no_ai_and_no_quota(client, admin, teacher, student, parent, monkeypatch):
+    monkeypatch.setattr(settings, "ai_daily_limit", 1)
+    class_id, ids = scenario(client, admin, teacher)
+    body = {"class_id": class_id, "student_id": ids["hv01"], "content": "  Đã gọi phụ huynh, hẹn học bù thứ Bảy.  "}
+
+    first = client.post("/ai/reviews/manual", json=body, headers=teacher)
+    assert first.status_code == 201, first.text
+    note = first.json()
+    assert note["provider"] == "teacher" and note["status"] == "draft"
+    assert note["content"] == "Đã gọi phụ huynh, hẹn học bù thứ Bảy."
+
+    # Bản tự viết không ăn vào lượt AI: vẫn còn đủ 1 lượt, hết lượt rồi vẫn tự viết được
+    ai_body = {"class_id": class_id, "student_id": ids["hv01"]}
+    assert client.post("/ai/reviews", json=ai_body, headers=teacher).status_code == 201
+    assert client.post("/ai/reviews", json=ai_body, headers=teacher).status_code == 429
+    assert client.post("/ai/reviews/manual", json=body, headers=teacher).status_code == 201
+
+    # Nháp thì gia đình chưa thấy; công bố rồi mới thấy
+    mine = f"/ai/reviews?class_id={class_id}"
+    assert client.get(mine, headers=parent).json() == []
+    assert client.post(f"/ai/reviews/{note['id']}/publish", headers=teacher).status_code == 200
+    assert [n["id"] for n in client.get(mine, headers=parent).json()] == [note["id"]]
+
+    assert client.post("/ai/reviews/manual", json=body, headers=student).status_code == 403
+    assert client.post("/ai/reviews/manual", json={**body, "content": "ngắn   "}, headers=teacher).status_code == 422
+    outsider = {**body, "student_id": user_id(client, admin, "hv05")}
+    assert client.post("/ai/reviews/manual", json=outsider, headers=teacher).status_code == 404
+
+
 def test_ai_daily_limit(client, admin, teacher, monkeypatch):
     monkeypatch.setattr(settings, "ai_daily_limit", 2)
     class_id, ids = scenario(client, admin, teacher)

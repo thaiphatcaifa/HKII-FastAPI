@@ -15,11 +15,17 @@ def get_note(db: Session, note_id: int, kind: AiNoteKind | None = None) -> AiNot
     return note
 
 
+# Nội dung giáo viên tự viết, không qua AI nên không tính vào giới hạn lượt
+MANUAL_PROVIDER = "teacher"
+
+
 def count_since(db: Session, author_id: int, since: dt.datetime) -> int:
-    """Số lượt AI người này đã dùng kể từ mốc `since` (tính cả nhận xét lẫn gợi ý)."""
+    """Số lượt AI người này đã dùng kể từ mốc `since` (tính cả nhận xét lẫn gợi ý, bỏ bản tự viết)."""
     return (
         db.scalar(
-            select(func.count()).select_from(AiNote).where(AiNote.author_id == author_id, AiNote.created_at >= since)
+            select(func.count())
+            .select_from(AiNote)
+            .where(AiNote.author_id == author_id, AiNote.created_at >= since, AiNote.provider != MANUAL_PROVIDER)
         )
         or 0
     )

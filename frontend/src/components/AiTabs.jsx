@@ -36,8 +36,9 @@ import {
 } from './ui'
 
 const PROVIDER = {
-  gemini: { label: 'Gemini', tone: 'blue' },
+  gemini: { label: 'AI', tone: 'blue' },
   rules: { label: 'Theo luật', tone: 'gray' },
+  teacher: { label: 'Giáo viên viết', tone: 'brand' },
 }
 
 const LEVEL = {
@@ -237,8 +238,8 @@ export function RiskTab({ classId }) {
   )
 }
 
-// ---------- Tab: nhận xét học viên (AI soạn nháp -> giáo viên duyệt -> công bố) ----------
-// API: POST/GET /ai/reviews, PATCH /ai/reviews/{id}, POST /ai/reviews/{id}/publish|unpublish, DELETE /ai/reviews/{id}
+// ---------- Tab: nhận xét học viên (AI soạn nháp hoặc giáo viên tự viết -> duyệt -> công bố) ----------
+// API: POST/GET /ai/reviews, POST /ai/reviews/manual, PATCH /ai/reviews/{id}, POST /ai/reviews/{id}/publish|unpublish, DELETE /ai/reviews/{id}
 const MIN_REVIEW = 10
 const MAX_REVIEW = 3000
 
@@ -248,6 +249,7 @@ export function ReviewsTab({ classId, students }) {
   const reviews = useAsync(() => api.getAll(`/ai/reviews?class_id=${classId}`), [classId])
   const [studentId, setStudentId] = useState('')
   const [editing, setEditing] = useState(null) // { id, text }
+  const [manual, setManual] = useState(null) // chữ đang tự viết; null là chưa mở ô
   const [busy, setBusy] = useState(false)
   const [filter, setFilter] = useState('all') // all | draft | published
   const name = (id) => students.find((s) => s.id === id)?.full_name || `#${id}`
@@ -274,6 +276,12 @@ export function ReviewsTab({ classId, students }) {
     )
   }
 
+  const saveManual = () =>
+    run(async () => {
+      await api.post('/ai/reviews/manual', { class_id: Number(classId), student_id: Number(studentId), content: manual })
+      setManual(null)
+    }, 'Đã lưu bản nháp. Chỉ giáo viên thấy cho đến khi bấm Công bố.')
+
   const remove = async (n) => {
     const ok = await confirm({
       title: 'Xóa nhận xét này?',
@@ -295,7 +303,7 @@ export function ReviewsTab({ classId, students }) {
     <div className="space-y-4">
       <form onSubmit={draft} className="card flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
-          <Field label="Chọn học viên để AI soạn nhận xét">
+          <Field label="Chọn học viên để soạn nhận xét">
             <select className="input" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
               <option value="">— Chọn học viên —</option>
               {students.map((s) => (
@@ -310,6 +318,46 @@ export function ReviewsTab({ classId, students }) {
           {busy ? <Spinner /> : <Sparkles className="h-4 w-4" />}
           {busy ? 'Đang xử lý…' : 'AI soạn nháp'}
         </button>
+        <button type="button" className="btn-ghost" disabled={!studentId || busy} onClick={() => setManual('')}>
+          <Pencil className="h-4 w-4" />
+          Tự viết
+        </button>
+        {manual !== null && (
+          <div className="w-full space-y-2">
+            <textarea
+              className="input min-h-28"
+              value={manual}
+              maxLength={MAX_REVIEW}
+              onChange={(e) => setManual(e.target.value)}
+              placeholder="Nhận xét hoặc việc đã làm với học viên này…"
+              aria-label="Nhận xét tự viết"
+              autoFocus
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs tabular-nums text-slate-500">
+                {manual.length}/{MAX_REVIEW} ký tự
+                {manual.trim().length < MIN_REVIEW && (
+                  <span className="text-amber-700"> · tối thiểu {MIN_REVIEW} ký tự</span>
+                )}
+              </span>
+              <span className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn-primary btn-sm"
+                  disabled={!studentId || busy || manual.trim().length < MIN_REVIEW}
+                  onClick={saveManual}
+                >
+                  <Save className="h-4 w-4" />
+                  Lưu nháp
+                </button>
+                <button type="button" className="btn-ghost btn-sm" onClick={() => setManual(null)}>
+                  <X className="h-4 w-4" />
+                  Hủy
+                </button>
+              </span>
+            </div>
+          </div>
+        )}
       </form>
       <p className="text-xs text-slate-500">
         Bản nháp chỉ giáo viên phụ trách lớp và quản trị viên xem được. Học viên và phụ huynh chỉ đọc được sau khi bấm <b>Công bố</b>.
@@ -428,7 +476,7 @@ export function ReviewsTab({ classId, students }) {
             })}
             {all.length === 0 && (
               <EmptyState icon={MessageSquareText} title="Chưa có nhận xét nào cho lớp này">
-                Chọn một học viên ở trên để AI soạn bản nháp, rồi bạn chỉnh sửa và công bố.
+                Chọn một học viên ở trên để AI soạn bản nháp hoặc bấm Tự viết, rồi chỉnh sửa và công bố.
               </EmptyState>
             )}
             {all.length > 0 && shown.length === 0 && (

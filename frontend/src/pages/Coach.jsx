@@ -44,7 +44,7 @@ const CRITERIA = {
 }
 
 const PROVIDER = {
-  gemini: { label: 'Gemini', tone: 'blue' },
+  gemini: { label: 'AI chấm', tone: 'blue' },
   rules: { label: 'Ước lượng theo luật', tone: 'gray' },
 }
 
@@ -104,7 +104,7 @@ function Result({ item }) {
       {item.provider !== 'gemini' && (
         <p className="flex items-start gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
           <Badge tone={provider.tone}>{provider.label}</Badge>
-          <span className="pt-0.5">Chưa chấm ngữ pháp, chỉ bắt một vài lỗi chắc chắn. Bật Gemini để chấm đầy đủ.</span>
+          <span className="pt-0.5">Chưa chấm ngữ pháp, chỉ bắt một vài lỗi chắc chắn. Khi dịch vụ AI hoạt động, bài được chấm đầy đủ.</span>
         </p>
       )}
 
@@ -271,10 +271,10 @@ function ProgressChart({ points }) {
       )}
       <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-brand-600" /> Gemini chấm
+          <span className="h-2.5 w-2.5 rounded-full bg-brand-600" /> AI chấm
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-slate-400" /> Ước lượng theo luật (không so sánh trực tiếp với Gemini)
+          <span className="h-2.5 w-2.5 rounded-full bg-slate-400" /> Ước lượng theo luật (không so sánh trực tiếp với điểm AI chấm)
         </span>
       </div>
     </div>
@@ -395,7 +395,7 @@ export default function Coach() {
 
         <p className="flex items-start gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          Nếu hệ thống bật Gemini, bài của bạn sẽ được gửi tới Google để chấm. Đừng dán thông tin cá nhân (họ tên, số điện
+          Nếu hệ thống bật chấm bằng AI, bài của bạn sẽ được gửi tới Google để chấm. Đừng dán thông tin cá nhân (họ tên, số điện
           thoại, địa chỉ) vào bài.
         </p>
         <ErrorBox message={error} />
