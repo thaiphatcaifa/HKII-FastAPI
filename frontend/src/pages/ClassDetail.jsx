@@ -20,12 +20,14 @@ import { ReviewsTab, RiskTab } from '../components/AiTabs'
 import { useConfirm, useToast } from '../components/feedback'
 import Hero from '../components/Hero'
 import Tabs from '../components/Tabs'
+import { scheduleWeekdays, weekdayOf } from '../schedule'
 import {
   ATTENDANCE,
   Avatar,
   Badge,
   ClassMark,
   EmptyRow,
+  EmptyState,
   ErrorBox,
   Field,
   Loading,
@@ -210,8 +212,10 @@ function StatusChips({ name, value, onChange }) {
 }
 
 // ---------- Tab: điểm danh ----------
-function AttendanceTab({ classId, students }) {
+function AttendanceTab({ classId, students, schedule }) {
   const toast = useToast()
+  const { user } = useAuth()
+  const [recorded, setRecorded] = useState(false) // ngày đang chọn đã có điểm danh lưu sẵn
   const [date, setDate] = useState(today())
   const [rows, setRows] = useState({})
   const [baseline, setBaseline] = useState('') // trạng thái lúc tải hoặc lúc lưu gần nhất, để biết có thay đổi chưa lưu
@@ -234,6 +238,7 @@ function AttendanceTab({ classId, students }) {
         })
         setRows(next)
         setBaseline(JSON.stringify(next))
+        setRecorded(existing.length > 0)
       })
       .catch((e) => !cancelled && setError(e.message))
       .finally(() => !cancelled && setLoadingDay(false))
@@ -260,6 +265,7 @@ function AttendanceTab({ classId, students }) {
         })),
       })
       setBaseline(JSON.stringify(rows))
+      setRecorded(true)
       toast.success(`Đã lưu điểm danh ngày ${fmtDate(date)}.`)
     } catch (err) {
       setError(err.message)
@@ -270,6 +276,22 @@ function AttendanceTab({ classId, students }) {
 
   if (students.length === 0) {
     return <p className="card text-sm text-slate-500">Lớp chưa có học viên để điểm danh.</p>
+  }
+
+  // Theo lịch dạy: giáo viên chỉ điểm danh ngày có lớp; buổi đã lưu (ví dụ học bù) vẫn xem và sửa được
+  const days = scheduleWeekdays(schedule)
+  const offDay = Boolean(date) && days.length > 0 && !days.includes(weekdayOf(date))
+  if (offDay && !recorded && !loadingDay && user.role === 'teacher') {
+    return (
+      <div className="space-y-4">
+        <Field label="Ngày học">
+          <input className="input !w-auto" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
+        <EmptyState icon={CalendarCheck} title={date === today() ? 'Ngày hôm nay bạn không có lớp' : `Ngày ${fmtDate(date)} bạn không có lớp`}>
+          Lịch của lớp: {schedule}. Chọn một ngày có lịch học để điểm danh.
+        </EmptyState>
+      </div>
+    )
   }
   return (
     <div className="space-y-4">
@@ -291,6 +313,7 @@ function AttendanceTab({ classId, students }) {
           {busy ? 'Đang lưu…' : 'Lưu điểm danh'}
         </button>
         {dirty && !loadingDay && <Badge tone="amber">Có thay đổi chưa lưu</Badge>}
+        {offDay && !loadingDay && <Badge tone="blue">Ngày ngoài lịch (học bù)</Badge>}
       </div>
       <ErrorBox message={error} />
       <div className="flex flex-wrap gap-2" aria-live="polite">
@@ -819,7 +842,7 @@ export default function ClassDetail() {
       />
       <div role="tabpanel" id="class-tab-panel" aria-labelledby={`class-tab-${tab}`}>
         {tab === 'students' && <StudentsTab classId={id} code={classroom.code} students={students} reload={reload} />}
-        {tab === 'attendance' && <AttendanceTab classId={id} students={students} />}
+        {tab === 'attendance' && <AttendanceTab classId={id} students={students} schedule={classroom.schedule} />}
         {tab === 'scores' && <ScoresTab classId={id} students={students} />}
         {tab === 'report' && <ReportTab classId={id} code={classroom.code} />}
         {tab === 'risk' && <RiskTab classId={id} />}
