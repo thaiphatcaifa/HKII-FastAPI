@@ -4,17 +4,18 @@ import { ROLE_LABEL, useAuth } from '../auth'
 import { useToast } from '../components/feedback'
 import ThemePicker from '../components/ThemePicker'
 import { Avatar, ErrorBox, Field, PageTitle, ProgressBar, Spinner } from '../components/ui'
+import { tx } from '../i18n'
 
 const EMPTY = { old_password: '', new_password: '', confirm: '' }
 
 // Độ mạnh mật khẩu mới chỉ để gợi ý; quy tắc thật (tối thiểu 8 ký tự) do máy chủ kiểm tra
 const STRENGTH = [
-  ['Rất yếu', 'red'],
-  ['Yếu', 'red'],
-  ['Trung bình', 'amber'],
-  ['Khá', 'amber'],
-  ['Mạnh', 'green'],
-  ['Rất mạnh', 'green'],
+  [tx('Rất yếu'), 'red'],
+  [tx('Yếu'), 'red'],
+  [tx('Trung bình'), 'amber'],
+  [tx('Khá'), 'amber'],
+  [tx('Mạnh'), 'green'],
+  [tx('Rất mạnh'), 'green'],
 ]
 
 function strengthOf(pw) {
@@ -41,11 +42,11 @@ export default function Account() {
     e.preventDefault()
     setError('')
     if (form.new_password !== form.confirm) {
-      setError('Mật khẩu mới nhập lại chưa khớp.')
+      setError(tx('Mật khẩu mới nhập lại chưa khớp.'))
       return
     }
     if (form.new_password === form.old_password) {
-      setError('Mật khẩu mới phải khác mật khẩu hiện tại.')
+      setError(tx('Mật khẩu mới phải khác mật khẩu hiện tại.'))
       return
     }
     setBusy(true)
@@ -55,7 +56,7 @@ export default function Account() {
         new_password: form.new_password,
       })
       setForm(EMPTY)
-      toast.success('Đã đổi mật khẩu.')
+      toast.success(tx('Đã đổi mật khẩu.'))
     } catch (err) {
       setError(err.message)
     } finally {
@@ -65,7 +66,7 @@ export default function Account() {
 
   return (
     <>
-      <PageTitle title="Tài khoản" subtitle="Thông tin đăng nhập và đổi mật khẩu." />
+      <PageTitle title={tx('Tài khoản')} subtitle={tx('Thông tin đăng nhập và đổi mật khẩu.')} />
       <div className="grid gap-5 md:grid-cols-2">
         <div className="space-y-5 self-start">
           <div className="card flex items-center gap-4">
@@ -80,8 +81,8 @@ export default function Account() {
         </div>
 
         <form onSubmit={submit} className="card space-y-4">
-          <h2 className="text-base font-semibold text-slate-900">Đổi mật khẩu</h2>
-          <Field label="Mật khẩu hiện tại">
+          <h2 className="text-base font-semibold text-slate-900">{tx('Đổi mật khẩu')}</h2>
+          <Field label={tx('Mật khẩu hiện tại')}>
             <input
               className="input"
               type="password"
@@ -92,7 +93,7 @@ export default function Account() {
             />
           </Field>
           <div>
-            <Field label="Mật khẩu mới (≥ 8 ký tự)">
+            <Field label={tx('Mật khẩu mới (≥ 8 ký tự)')}>
               <input
                 className="input"
                 type="password"
@@ -106,12 +107,12 @@ export default function Account() {
             </Field>
             {form.new_password && (
               <div className="mt-2 flex items-center gap-3" aria-live="polite">
-                <ProgressBar className="flex-1" value={score / 5} tone={strengthTone} label="Độ mạnh mật khẩu mới" />
+                <ProgressBar className="flex-1" value={score / 5} tone={strengthTone} label={tx('Độ mạnh mật khẩu mới')} />
                 <span className="w-20 text-right text-xs font-medium text-slate-500">{strengthLabel}</span>
               </div>
             )}
           </div>
-          <Field label="Nhập lại mật khẩu mới">
+          <Field label={tx('Nhập lại mật khẩu mới')}>
             <input
               className="input"
               type="password"
@@ -126,7 +127,7 @@ export default function Account() {
           <ErrorBox message={error} />
           <button className="btn-primary w-full" disabled={busy}>
             {busy && <Spinner />}
-            {busy ? 'Đang lưu…' : 'Đổi mật khẩu'}
+            {busy ? tx('Đang lưu…') : tx('Đổi mật khẩu')}
           </button>
         </form>
       </div>

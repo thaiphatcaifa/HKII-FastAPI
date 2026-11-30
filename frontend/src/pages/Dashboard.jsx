@@ -42,31 +42,32 @@ import {
   scoreTone,
   useAsync,
 } from '../components/ui'
+import { tx, txServer } from '../i18n'
 
 const EYEBROW = {
-  admin: 'Bảng điều khiển',
-  teacher: 'Không gian giảng dạy',
-  student: 'Góc học tập',
-  parent: 'Góc phụ huynh',
+  admin: tx('Bảng điều khiển'),
+  teacher: tx('Không gian giảng dạy'),
+  student: tx('Góc học tập'),
+  parent: tx('Góc phụ huynh'),
 }
 
 const SUBTITLE = {
-  admin: 'Toàn cảnh hoạt động của trung tâm.',
-  teacher: 'Các lớp bạn đang phụ trách.',
-  student: 'Tình hình học tập của bạn.',
-  parent: 'Tình hình học tập của con.',
+  admin: tx('Toàn cảnh hoạt động của trung tâm.'),
+  teacher: tx('Các lớp bạn đang phụ trách.'),
+  student: tx('Tình hình học tập của bạn.'),
+  parent: tx('Tình hình học tập của con.'),
 }
 
 const LEVEL = {
-  high: { label: 'Rủi ro cao', tone: 'red' },
-  medium: { label: 'Rủi ro trung bình', tone: 'amber' },
+  high: { label: tx('Rủi ro cao'), tone: 'red' },
+  medium: { label: tx('Rủi ro trung bình'), tone: 'amber' },
 }
 
 const heroProps = (user) => ({
   eyebrow: EYEBROW[user.role],
-  title: `Xin chào, ${user.full_name}`,
+  title: tx('Xin chào, {0}', [user.full_name]),
   subtitle: SUBTITLE[user.role],
-  docTitle: 'Tổng quan',
+  docTitle: tx('Tổng quan'),
 })
 
 function SectionCard({ title, action, children }) {
@@ -100,13 +101,13 @@ function ClassStats({ report }) {
   if (!report) return null
   return (
     <>
-      <Stat label="Học viên">
+      <Stat label={tx('Học viên')}>
         <span className="font-semibold tabular-nums text-slate-900">{report.student_count}</span>
       </Stat>
-      <Stat label="Chuyên cần">
+      <Stat label={tx('Chuyên cần')}>
         <Metric tone={attendanceTone(report.average_attendance_rate)}>{percent(report.average_attendance_rate)}</Metric>
       </Stat>
-      <Stat label="Điểm TB">
+      <Stat label={tx('Điểm TB')}>
         <Metric tone={averageTone(report.average_score_10)}>
           {report.average_score_10 === null ? '—' : fmtScore(report.average_score_10)}
         </Metric>
@@ -155,45 +156,45 @@ function AdminHome({ user }) {
       <Hero
         {...heroProps(user)}
         chips={[
-          [CalendarCheck, `Chuyên cần trung bình ${percent(attendanceAvg)}`],
-          [GraduationCap, `Điểm trung bình ${scoreAvg === null ? '—' : fmtScore(scoreAvg)}`],
-          ...(overdueCount > 0 ? [[TriangleAlert, `${overdueCount} khoản học phí quá hạn`]] : []),
+          [CalendarCheck, tx('Chuyên cần trung bình {0}', [percent(attendanceAvg)])],
+          [GraduationCap, tx('Điểm trung bình {0}', [scoreAvg === null ? '—' : fmtScore(scoreAvg)])],
+          ...(overdueCount > 0 ? [[TriangleAlert, tx('{0} khoản học phí quá hạn', [overdueCount])]] : []),
         ]}
-        action={overdueCount > 0 ? <HeroLink to="/tuition">Xử lý học phí</HeroLink> : null}
+        action={overdueCount > 0 ? <HeroLink to="/tuition">{tx('Xử lý học phí')}</HeroLink> : null}
       />
 
       <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={School} tone="brand" label="Lớp học" value={classes.length} />
+        <StatCard icon={School} tone="brand" label={tx('Lớp học')} value={classes.length} />
         <StatCard
           icon={Users}
           tone="sky"
-          label="Học viên"
+          label={tx('Học viên')}
           value={count('student')}
-          hint={`${count('teacher')} giáo viên · ${count('parent')} phụ huynh`}
+          hint={tx('{0} giáo viên · {1} phụ huynh', [count('teacher'), count('parent')])}
         />
         <StatCard
           icon={Wallet}
           tone="amber"
-          label="Học phí chưa đóng"
+          label={tx('Học phí chưa đóng')}
           amount={tuition.unpaid}
           format={money}
-          hint={`${tuition.count_by_status.unpaid} khoản`}
+          hint={tx('{0} khoản', [tuition.count_by_status.unpaid])}
         />
         <StatCard
           icon={TriangleAlert}
           tone="rose"
-          label="Học phí quá hạn"
+          label={tx('Học phí quá hạn')}
           amount={tuition.overdue}
           format={money}
-          hint={`${overdueCount} khoản`}
+          hint={tx('{0} khoản', [overdueCount])}
         />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <div className="space-y-6 lg:col-span-3">
-          <SectionCard title="Lớp học" action={<SeeAll to="/classes">Tất cả lớp</SeeAll>}>
+          <SectionCard title={tx('Lớp học')} action={<SeeAll to="/classes">{tx('Tất cả lớp')}</SeeAll>}>
             {classes.length === 0 ? (
-              <p className="px-5 py-10 text-center text-sm text-slate-500">Chưa có lớp nào.</p>
+              <p className="px-5 py-10 text-center text-sm text-slate-500">{tx('Chưa có lớp nào.')}</p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {classes.map((c, i) => (
@@ -206,7 +207,7 @@ function AdminHome({ user }) {
                       <div className="min-w-0 flex-1 basis-40">
                         <div className="truncate font-semibold text-slate-900">{c.name}</div>
                         <div className="truncate text-xs text-slate-500">
-                          {c.code} · {nameOf.get(c.teacher_id) || 'Chưa phân công'} · {c.schedule || 'Chưa có lịch'}
+                          {c.code} · {nameOf.get(c.teacher_id) || tx('Chưa phân công')} · {c.schedule || tx('Chưa có lịch')}
                         </div>
                       </div>
                       <dl className="flex gap-5 text-right">
@@ -219,11 +220,11 @@ function AdminHome({ user }) {
             )}
           </SectionCard>
 
-          <SectionCard title="Khoản học phí quá hạn" action={<SeeAll to="/tuition">Xem tất cả</SeeAll>}>
+          <SectionCard title={tx('Khoản học phí quá hạn')} action={<SeeAll to="/tuition">{tx('Xem tất cả')}</SeeAll>}>
             {lateFirst.length === 0 ? (
               <div className="flex flex-col items-center px-5 py-10 text-center">
                 <CircleCheck className="mb-2 h-8 w-8 text-emerald-500" />
-                <div className="text-sm font-medium text-slate-900">Không có khoản nào quá hạn</div>
+                <div className="text-sm font-medium text-slate-900">{tx('Không có khoản nào quá hạn')}</div>
               </div>
             ) : (
               <>
@@ -235,8 +236,7 @@ function AdminHome({ user }) {
                         <div className="truncate text-sm font-medium text-slate-900">
                           {nameOf.get(t.student_id) || `#${t.student_id}`}
                         </div>
-                        <div className="text-xs font-medium text-rose-600">
-                          Trễ {-daysFromToday(t.due_date)} ngày · hạn {fmtDate(t.due_date)}
+                        <div className="text-xs font-medium text-rose-600">{tx('Trễ ')}{-daysFromToday(t.due_date)}{tx(' ngày · hạn ')}{fmtDate(t.due_date)}
                         </div>
                       </div>
                       <div className="font-display text-sm font-bold tabular-nums text-slate-900">{money(t.amount)}</div>
@@ -244,9 +244,7 @@ function AdminHome({ user }) {
                   ))}
                 </ul>
                 {lateFirst.length > 5 && (
-                  <div className="border-t border-slate-100 px-5 py-3 text-center text-xs text-slate-500">
-                    và {lateFirst.length - 5} khoản khác
-                  </div>
+                  <div className="border-t border-slate-100 px-5 py-3 text-center text-xs text-slate-500">{tx('và ')}{lateFirst.length - 5}{tx(' khoản khác')}</div>
                 )}
               </>
             )}
@@ -254,32 +252,32 @@ function AdminHome({ user }) {
         </div>
 
         <div className="space-y-6 lg:col-span-2">
-          <SectionCard title="Tình hình học phí" action={<span className="text-sm text-slate-500">Tổng {money(total)}</span>}>
+          <SectionCard title={tx('Tình hình học phí')} action={<span className="text-sm text-slate-500">{tx('Tổng ')}{money(total)}</span>}>
             <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-5 p-5">
               <Donut
-                label="Tình hình học phí"
+                label={tx('Tình hình học phí')}
                 segments={[
-                  { label: 'Đã thu', value: tuition.paid, color: '#10b981' },
-                  { label: 'Chưa đóng', value: tuition.unpaid, color: '#f59e0b' },
-                  { label: 'Quá hạn', value: tuition.overdue, color: '#f43f5e' },
+                  { label: tx('Đã thu'), value: tuition.paid, color: '#10b981' },
+                  { label: tx('Chưa đóng'), value: tuition.unpaid, color: '#f59e0b' },
+                  { label: tx('Quá hạn'), value: tuition.overdue, color: '#f43f5e' },
                 ]}
               >
                 <div className="font-display text-3xl font-extrabold text-slate-900">{percent(paidRate)}</div>
-                <div className="text-xs text-slate-500">đã thu</div>
+                <div className="text-xs text-slate-500">{tx('đã thu')}</div>
               </Donut>
               <div className="min-w-40">
                 <Legend
                   items={[
-                    { label: 'Đã thu', display: money(tuition.paid), color: '#10b981', hint: `${tuition.count_by_status.paid} khoản` },
-                    { label: 'Chưa đóng', display: money(tuition.unpaid), color: '#f59e0b', hint: `${tuition.count_by_status.unpaid} khoản` },
-                    { label: 'Quá hạn', display: money(tuition.overdue), color: '#f43f5e', hint: `${overdueCount} khoản` },
+                    { label: tx('Đã thu'), display: money(tuition.paid), color: '#10b981', hint: tx('{0} khoản', [tuition.count_by_status.paid]) },
+                    { label: tx('Chưa đóng'), display: money(tuition.unpaid), color: '#f59e0b', hint: tx('{0} khoản', [tuition.count_by_status.unpaid]) },
+                    { label: tx('Quá hạn'), display: money(tuition.overdue), color: '#f43f5e', hint: tx('{0} khoản', [overdueCount]) },
                   ]}
                 />
               </div>
             </div>
           </SectionCard>
 
-          <SectionCard title="Người dùng theo vai trò">
+          <SectionCard title={tx('Người dùng theo vai trò')}>
             <div className="p-5">
               <BarList
                 items={roles.map(([role, tone]) => ({
@@ -310,7 +308,7 @@ function TeacherHome({ user }) {
   if (error) return <ErrorBox message={error} />
   const { classes, reports, risks } = data
   if (classes.length === 0) {
-    return <div className="card text-sm text-slate-500">Bạn chưa phụ trách lớp nào.</div>
+    return <div className="card text-sm text-slate-500">{tx('Bạn chưa phụ trách lớp nào.')}</div>
   }
   // Rủi ro do luật tính; chỉ nêu học viên đã đủ dữ liệu và ở mức trung bình trở lên
   const evaluated = risks.flat().filter((r) => r.enough_data)
@@ -327,15 +325,15 @@ function TeacherHome({ user }) {
       <Hero
         {...heroProps(user)}
         chips={[
-          [School, `${classes.length} lớp học`],
-          [Users, `${studentCount} học viên`],
+          [School, tx('{0} lớp học', [classes.length])],
+          [Users, tx('{0} học viên', [studentCount])],
           attention.length > 0
-            ? [ShieldAlert, `${attention.length} học viên cần chú ý`]
-            : [CircleCheck, 'Chưa có học viên cần chú ý'],
+            ? [ShieldAlert, tx('{0} học viên cần chú ý', [attention.length])]
+            : [CircleCheck, tx('Chưa có học viên cần chú ý')],
         ]}
         action={
           attention.length > 0 ? (
-            <HeroLink to={`/classes/${attention[0].classroom.id}?tab=risk`}>Xem cảnh báo</HeroLink>
+            <HeroLink to={`/classes/${attention[0].classroom.id}?tab=risk`}>{tx('Xem cảnh báo')}</HeroLink>
           ) : null
         }
       />
@@ -354,7 +352,7 @@ function TeacherHome({ user }) {
                 <div className="text-xs font-medium text-slate-500">{c.code}</div>
                 <div className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
                   <Clock className="h-3.5 w-3.5" />
-                  {c.schedule || 'Chưa có lịch'}
+                  {c.schedule || tx('Chưa có lịch')}
                 </div>
               </div>
             </div>
@@ -364,7 +362,7 @@ function TeacherHome({ user }) {
                   <ProgressBar
                     value={reports[i].average_attendance_rate}
                     tone={{ green: 'green', amber: 'amber', red: 'red', gray: 'brand' }[attendanceTone(reports[i].average_attendance_rate)]}
-                    label={`Chuyên cần lớp ${c.code}`}
+                    label={tx('Chuyên cần lớp {0}', [c.code])}
                   />
                 </div>
                 <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center">
@@ -378,27 +376,27 @@ function TeacherHome({ user }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-2">
-          <SectionCard title="Mức rủi ro học viên">
+          <SectionCard title={tx('Mức rủi ro học viên')}>
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-5 p-5">
               <Donut
                 size={148}
                 thickness={18}
-                label="Phân bố mức rủi ro"
+                label={tx('Phân bố mức rủi ro')}
                 segments={[
-                  { label: 'Rủi ro cao', value: levelCount('high'), color: '#f43f5e' },
-                  { label: 'Rủi ro trung bình', value: levelCount('medium'), color: '#f59e0b' },
-                  { label: 'Ổn định', value: levelCount('low'), color: '#10b981' },
+                  { label: tx('Rủi ro cao'), value: levelCount('high'), color: '#f43f5e' },
+                  { label: tx('Rủi ro trung bình'), value: levelCount('medium'), color: '#f59e0b' },
+                  { label: tx('Ổn định'), value: levelCount('low'), color: '#10b981' },
                 ]}
               >
                 <div className="font-display text-3xl font-extrabold text-slate-900">{evaluated.length}</div>
-                <div className="text-xs text-slate-500">lượt đánh giá</div>
+                <div className="text-xs text-slate-500">{tx('lượt đánh giá')}</div>
               </Donut>
               <div className="min-w-32">
                 <Legend
                   items={[
-                    { label: 'Rủi ro cao', display: String(levelCount('high')), color: '#f43f5e' },
-                    { label: 'Trung bình', display: String(levelCount('medium')), color: '#f59e0b' },
-                    { label: 'Ổn định', display: String(levelCount('low')), color: '#10b981' },
+                    { label: tx('Rủi ro cao'), display: String(levelCount('high')), color: '#f43f5e' },
+                    { label: tx('Trung bình'), display: String(levelCount('medium')), color: '#f59e0b' },
+                    { label: tx('Ổn định'), display: String(levelCount('low')), color: '#10b981' },
                   ]}
                 />
               </div>
@@ -407,12 +405,12 @@ function TeacherHome({ user }) {
         </div>
 
         <div className="lg:col-span-3">
-          <SectionCard title="Học viên cần chú ý">
+          <SectionCard title={tx('Học viên cần chú ý')}>
             {attention.length === 0 ? (
               <div className="flex flex-col items-center px-5 py-10 text-center">
                 <CircleCheck className="mb-2 h-8 w-8 text-emerald-500" />
-                <div className="text-sm font-medium text-slate-900">Chưa có học viên nào cần chú ý</div>
-                <div className="mt-1 text-sm text-slate-500">Chuyên cần và điểm số của các lớp đang ổn.</div>
+                <div className="text-sm font-medium text-slate-900">{tx('Chưa có học viên nào cần chú ý')}</div>
+                <div className="mt-1 text-sm text-slate-500">{tx('Chuyên cần và điểm số của các lớp đang ổn.')}</div>
               </div>
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -427,7 +425,7 @@ function TeacherHome({ user }) {
                         <div className="truncate text-sm font-medium text-slate-900">{r.full_name}</div>
                         <div className="truncate text-xs text-slate-500">
                           {r.classroom.code}
-                          {r.reasons[0] ? ` · ${r.reasons[0]}` : ''}
+                          {r.reasons[0] ? ` · ${txServer(r.reasons[0])}` : ''}
                         </div>
                       </div>
                       <Badge tone={LEVEL[r.level].tone}>{LEVEL[r.level].label}</Badge>
@@ -438,9 +436,7 @@ function TeacherHome({ user }) {
               </ul>
             )}
           </SectionCard>
-          <p className="mt-2 text-xs text-slate-600">
-            Mức rủi ro tính bằng luật từ điểm danh và điểm số. Mở lớp, tab Cảnh báo để xem lý do và nhờ AI gợi ý hành động.
-          </p>
+          <p className="mt-2 text-xs text-slate-600">{tx('Mức rủi ro tính bằng luật từ điểm danh và điểm số. Mở lớp, tab Cảnh báo để xem lý do và nhờ AI gợi ý hành động.')}</p>
         </div>
       </div>
     </>
@@ -448,10 +444,10 @@ function TeacherHome({ user }) {
 }
 
 const COUNTS = [
-  ['present', 'Có mặt', 'text-emerald-600'],
-  ['late', 'Đi trễ', 'text-amber-600'],
-  ['absent', 'Vắng', 'text-rose-600'],
-  ['excused', 'Vắng có phép', 'text-sky-600'],
+  ['present', tx('Có mặt'), 'text-emerald-600'],
+  ['late', tx('Đi trễ'), 'text-amber-600'],
+  ['absent', tx('Vắng'), 'text-rose-600'],
+  ['excused', tx('Vắng có phép'), 'text-sky-600'],
 ]
 
 function FamilyHome({ user }) {
@@ -473,7 +469,7 @@ function FamilyHome({ user }) {
 
   if (pl || loading) return <Loading />
   if (error) return <ErrorBox message={error} />
-  if (!data) return <div className="card text-sm text-slate-500">Chưa có học viên nào được liên kết.</div>
+  if (!data) return <div className="card text-sm text-slate-500">{tx('Chưa có học viên nào được liên kết.')}</div>
   const { att, avg, owed, grades, recentAtt, recentScores, classCode } = data
   const code = (id) => classCode.get(id) || `#${id}`
   const flag = attendanceFlag(att.attendance_rate)
@@ -483,12 +479,12 @@ function FamilyHome({ user }) {
       <Hero
         {...heroProps(user)}
         {...(user.role === 'parent' && child
-          ? { title: `Xin chào, ${user.full_name}, phụ huynh của bé ${child.full_name}` }
+          ? { title: tx('Xin chào, {0}, phụ huynh của bé {1}', [user.full_name, child.full_name]) }
           : {})}
         chips={[
-          [CalendarCheck, `Chuyên cần ${percent(att.attendance_rate)}`],
-          [GraduationCap, `Điểm trung bình ${avg === null ? '—' : fmtScore(avg)}`],
-          owed > 0 ? [Wallet, `Còn nợ ${money(owed)}`] : [CircleCheck, 'Học phí đã đóng đủ'],
+          [CalendarCheck, tx('Chuyên cần {0}', [percent(att.attendance_rate)])],
+          [GraduationCap, tx('Điểm trung bình {0}', [avg === null ? '—' : fmtScore(avg)])],
+          owed > 0 ? [Wallet, tx('Còn nợ {0}', [money(owed)])] : [CircleCheck, tx('Học phí đã đóng đủ')],
         ]}
       />
       {list.length > 1 && (
@@ -502,8 +498,8 @@ function FamilyHome({ user }) {
           <Ring
             value={att.attendance_rate}
             color={flag.color}
-            label="Chuyên cần"
-            caption={`${att.present + att.late}/${att.total - att.excused} buổi có mặt`}
+            label={tx('Chuyên cần')}
+            caption={tx('{0}/{1} buổi có mặt', [att.present + att.late, att.total - att.excused])}
           />
           <div className="mt-3 flex items-center gap-2">
             <Flag className="h-4 w-4" style={{ color: flag.color }} aria-hidden="true" />
@@ -513,24 +509,24 @@ function FamilyHome({ user }) {
         <div className="card">
           <Ring
             value={avg === null ? null : avg / 10}
-            label="Điểm trung bình"
+            label={tx('Điểm trung bình')}
             display={avg === null ? '—' : avg.toFixed(2)}
-            caption={avg === null ? 'Chưa có điểm' : 'Trên thang 10'}
+            caption={avg === null ? tx('Chưa có điểm') : tx('Trên thang 10')}
           />
         </div>
         <StatCard
           icon={owed > 0 ? Wallet : CircleCheck}
           tone={owed > 0 ? 'amber' : 'emerald'}
-          label="Học phí còn nợ"
+          label={tx('Học phí còn nợ')}
           amount={owed}
           format={money}
-          hint={owed > 0 ? 'Vui lòng liên hệ trung tâm' : 'Không có khoản nào còn nợ'}
+          hint={owed > 0 ? tx('Vui lòng liên hệ trung tâm') : tx('Không có khoản nào còn nợ')}
         />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
-          <SectionCard title="Điểm danh các buổi gần nhất">
+          <SectionCard title={tx('Điểm danh các buổi gần nhất')}>
             <div className="p-5">
               <div className="mb-2 grid grid-cols-4 gap-3 text-center">
                 {COUNTS.map(([key, label, color]) => (
@@ -540,25 +536,25 @@ function FamilyHome({ user }) {
                   </div>
                 ))}
               </div>
-              <p className="mb-5 text-center text-xs text-slate-600">Tổng cộng {att.total} buổi đã điểm danh</p>
+              <p className="mb-5 text-center text-xs text-slate-600">{tx('Tổng cộng ')}{att.total}{tx(' buổi đã điểm danh')}</p>
               {recentAtt.length > 0 ? (
                 <AttendanceStrip records={recentAtt} classLabel={code} />
               ) : (
-                <p className="text-center text-sm text-slate-500">Chưa có buổi học nào được ghi nhận.</p>
+                <p className="text-center text-sm text-slate-500">{tx('Chưa có buổi học nào được ghi nhận.')}</p>
               )}
             </div>
           </SectionCard>
         </div>
         <div className="lg:col-span-2">
-          <SectionCard title="Điểm trung bình theo lớp">
+          <SectionCard title={tx('Điểm trung bình theo lớp')}>
             <div className="p-5">
               {grades.length === 0 ? (
-                <p className="text-center text-sm text-slate-500">Chưa có điểm nào.</p>
+                <p className="text-center text-sm text-slate-500">{tx('Chưa có điểm nào.')}</p>
               ) : (
                 <BarList
                   items={grades.map((g) => ({
                     label: code(g.class_id),
-                    sub: `${g.count} đầu điểm`,
+                    sub: tx('{0} đầu điểm', [g.count]),
                     value: g.average_10 / 10,
                     display: g.average_10.toFixed(2),
                     tone: scoreTone(g.average_10),
@@ -571,9 +567,9 @@ function FamilyHome({ user }) {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <SectionCard title="Buổi học gần đây" action={<SeeAll to="/attendance">Xem tất cả</SeeAll>}>
+        <SectionCard title={tx('Buổi học gần đây')} action={<SeeAll to="/attendance">{tx('Xem tất cả')}</SeeAll>}>
           {recentAtt.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-slate-500">Chưa có buổi học nào được ghi nhận.</p>
+            <p className="px-5 py-8 text-center text-sm text-slate-500">{tx('Chưa có buổi học nào được ghi nhận.')}</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {recentAtt.slice(0, 5).map((a) => (
@@ -589,9 +585,9 @@ function FamilyHome({ user }) {
           )}
         </SectionCard>
 
-        <SectionCard title="Điểm gần đây" action={<SeeAll to="/grades">Xem tất cả</SeeAll>}>
+        <SectionCard title={tx('Điểm gần đây')} action={<SeeAll to="/grades">{tx('Xem tất cả')}</SeeAll>}>
           {recentScores.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-slate-500">Chưa có điểm nào.</p>
+            <p className="px-5 py-8 text-center text-sm text-slate-500">{tx('Chưa có điểm nào.')}</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {recentScores.map((s) => (
@@ -610,10 +606,7 @@ function FamilyHome({ user }) {
 
       <PublishedReviews studentId={studentId} />
       <p className="mt-4 flex items-center gap-2 text-xs text-slate-600">
-        <GraduationCap className="h-4 w-4" />
-        Tỷ lệ chuyên cần = (có mặt + đi trễ) / (tổng số buổi trừ buổi vắng có phép). Từ 75% là tốt, từ 50% đến dưới
-        75% cần cải thiện, dưới 50% đáng báo động.
-      </p>
+        <GraduationCap className="h-4 w-4" />{tx('Tỷ lệ chuyên cần = (có mặt + đi trễ) / (tổng số buổi trừ buổi vắng có phép). Từ 75% là tốt, từ 50% đến dưới 75% cần cải thiện, dưới 50% đáng báo động.')}</p>
     </>
   )
 }

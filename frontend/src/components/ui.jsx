@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, CircleAlert, CircleCheck, Inbox, LoaderCircle, Search, X } from 'lucide-react'
+import { tx, locale } from '../i18n'
 
 // Tải dữ liệu bất đồng bộ: { data, error, loading, refreshing, reload }
 //  - loading: chỉ true khi chưa có dữ liệu nào (lần tải đầu, hoặc khi đổi điều kiện tải như chọn học viên khác)
@@ -26,7 +27,7 @@ export function useAsync(fn, deps = []) {
         },
         (e) => {
           if (id === latest.current) {
-            setState({ data: null, error: e.message || 'Có lỗi xảy ra.', loading: false, refreshing: false })
+            setState({ data: null, error: e.message || tx('Có lỗi xảy ra.'), loading: false, refreshing: false })
           }
         },
       )
@@ -45,7 +46,7 @@ export function useAsync(fn, deps = []) {
 // Khung chờ thay cho dòng chữ "Đang tải…"
 export function Loading() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Đang tải">
+    <div className="space-y-4" aria-busy="true" aria-label={tx('Đang tải')}>
       <div className="skeleton h-9 w-56" />
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="skeleton h-28" />
@@ -347,7 +348,7 @@ export function SearchBox({ value, onChange, placeholder = 'Tìm kiếm…', cla
         <button
           type="button"
           onClick={() => onChange('')}
-          aria-label="Xóa nội dung tìm kiếm"
+          aria-label={tx('Xóa nội dung tìm kiếm')}
           className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
         >
           <X className="h-4 w-4" />
@@ -450,10 +451,10 @@ export const attendanceTone = (rate) =>
 // Cờ chuyên cần ở cổng học viên và phụ huynh, 3 mức: từ 75% là tốt, từ 50% đến dưới 75% cần cải thiện,
 // dưới 50% đáng báo động. Ngưỡng này để gia đình dễ đọc, khác ngưỡng của luật rủi ro phía giáo viên.
 export const attendanceFlag = (rate) => {
-  if (rate === null || rate === undefined) return { tone: 'gray', label: 'Chưa có dữ liệu', color: '#94a3b8' }
-  if (rate >= 0.75) return { tone: 'green', label: 'Chuyên cần tốt', color: '#059669' }
-  if (rate >= 0.5) return { tone: 'amber', label: 'Cần cải thiện', color: '#d97706' }
-  return { tone: 'red', label: 'Đáng báo động', color: '#e11d48' }
+  if (rate === null || rate === undefined) return { tone: 'gray', label: tx('Chưa có dữ liệu'), color: '#94a3b8' }
+  if (rate >= 0.75) return { tone: 'green', label: tx('Chuyên cần tốt'), color: '#059669' }
+  if (rate >= 0.5) return { tone: 'amber', label: tx('Cần cải thiện'), color: '#d97706' }
+  return { tone: 'red', label: tx('Đáng báo động'), color: '#e11d48' }
 }
 export const averageTone = (avg) =>
   avg === null || avg === undefined ? 'gray' : avg < 5 ? 'red' : avg < 6.5 ? 'amber' : 'green'
@@ -464,24 +465,24 @@ export const Metric = ({ tone = 'gray', children }) => (
 )
 
 export const ATTENDANCE = {
-  present: { label: 'Có mặt', tone: 'green' },
-  late: { label: 'Đi trễ', tone: 'amber' },
-  absent: { label: 'Vắng', tone: 'red' },
-  excused: { label: 'Vắng có phép', tone: 'blue' },
+  present: { label: tx('Có mặt'), tone: 'green' },
+  late: { label: tx('Đi trễ'), tone: 'amber' },
+  absent: { label: tx('Vắng'), tone: 'red' },
+  excused: { label: tx('Vắng có phép'), tone: 'blue' },
 }
 
 export const TUITION = {
-  unpaid: { label: 'Chưa đóng', tone: 'amber' },
-  paid: { label: 'Đã đóng', tone: 'green' },
-  overdue: { label: 'Quá hạn', tone: 'red' },
+  unpaid: { label: tx('Chưa đóng'), tone: 'amber' },
+  paid: { label: tx('Đã đóng'), tone: 'green' },
+  overdue: { label: tx('Quá hạn'), tone: 'red' },
 }
 
 // Nhãn tiếng Việt cho các loại điểm hay dùng; loại khác giữ nguyên chữ giáo viên nhập (viết hoa chữ đầu)
 export function scoreKindLabel(kind) {
   const k = String(kind || '').trim()
   const lower = k.toLowerCase()
-  if (lower === 'midterm') return 'Giữa kỳ'
-  if (lower === 'final') return 'Cuối kỳ'
+  if (lower === 'midterm') return tx('Giữa kỳ')
+  if (lower === 'final') return tx('Cuối kỳ')
   const quiz = /^quiz[\s_-]*(\d+)?$/.exec(lower)
   if (quiz) return quiz[1] ? `Quiz ${quiz[1]}` : 'Quiz'
   return k ? k.charAt(0).toUpperCase() + k.slice(1) : '—'
@@ -495,8 +496,8 @@ function parseDate(iso) {
 
 export const money = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + ' ₫'
 export const percent = (r) => (r === null || r === undefined ? '—' : `${(r * 100).toFixed(0)}%`)
-export const fmtDate = (iso) => (iso ? parseDate(iso).toLocaleDateString('vi-VN') : '—')
-export const fmtDateTime = (iso) => (iso ? new Date(iso).toLocaleString('vi-VN') : '—')
+export const fmtDate = (iso) => (iso ? parseDate(iso).toLocaleDateString(locale) : '—')
+export const fmtDateTime = (iso) => (iso ? new Date(iso).toLocaleString(locale) : '—')
 // Điểm: bỏ số 0 thừa (7 thay vì 7.00, 6.7 thay vì 6.70), tối đa 2 chữ số thập phân
 export const fmtScore = (v) => (v === null || v === undefined ? '—' : String(Number(Number(v).toFixed(2))))
 

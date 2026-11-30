@@ -7,6 +7,7 @@ import {
   CalendarDays,
   GraduationCap,
   KeyRound,
+  Languages,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -20,44 +21,45 @@ import {
 import { ROLE_LABEL, useAuth } from '../auth'
 import ErrorBoundary from './ErrorBoundary'
 import { Avatar } from './ui'
+import { lang, locale, switchLanguage, tx } from '../i18n'
 
-const HOME = ['/', 'Tổng quan', LayoutDashboard]
-const CLASSES = ['/classes', 'Lớp học', School]
-const USERS = ['/users', 'Người dùng', Users]
-const TUITION = ['/tuition', 'Học phí', Wallet]
+const HOME = ['/', tx('Tổng quan'), LayoutDashboard]
+const CLASSES = ['/classes', tx('Lớp học'), School]
+const USERS = ['/users', tx('Người dùng'), Users]
+const TUITION = ['/tuition', tx('Học phí'), Wallet]
 const COACH = ['/coach', 'AI Coach', Bot]
-const ATT = ['/attendance', 'Chuyên cần', CalendarCheck]
-const GRADES = ['/grades', 'Điểm số', GraduationCap]
-const ACCOUNT = ['/account', 'Tài khoản', KeyRound]
-const EMAILS = ['/notifications', 'Email nhắc việc', Mail]
+const ATT = ['/attendance', tx('Chuyên cần'), CalendarCheck]
+const GRADES = ['/grades', tx('Điểm số'), GraduationCap]
+const ACCOUNT = ['/account', tx('Tài khoản'), KeyRound]
+const EMAILS = ['/notifications', tx('Email nhắc việc'), Mail]
 
 // Mỗi vai trò một danh sách nhóm: [tên nhóm (null: không có tiêu đề), các mục]
 const NAV = {
   admin: [
     [null, [HOME]],
-    ['Quản lý', [CLASSES, USERS, TUITION, EMAILS]],
-    ['Học tập', [COACH]],
-    ['Cá nhân', [ACCOUNT]],
+    [tx('Quản lý'), [CLASSES, USERS, TUITION, EMAILS]],
+    [tx('Học tập'), [COACH]],
+    [tx('Cá nhân'), [ACCOUNT]],
   ],
   teacher: [
     [null, [HOME]],
-    ['Giảng dạy', [CLASSES, COACH, EMAILS]],
-    ['Cá nhân', [ACCOUNT]],
+    [tx('Giảng dạy'), [CLASSES, COACH, EMAILS]],
+    [tx('Cá nhân'), [ACCOUNT]],
   ],
   student: [
     [null, [HOME]],
-    ['Học tập', [ATT, GRADES, COACH]],
-    ['Tài chính', [TUITION]],
-    ['Cá nhân', [ACCOUNT]],
+    [tx('Học tập'), [ATT, GRADES, COACH]],
+    [tx('Tài chính'), [TUITION]],
+    [tx('Cá nhân'), [ACCOUNT]],
   ],
   parent: [
     [null, [HOME]],
-    ['Theo dõi con', [ATT, GRADES, TUITION]],
-    ['Cá nhân', [ACCOUNT]],
+    [tx('Theo dõi con'), [ATT, GRADES, TUITION]],
+    [tx('Cá nhân'), [ACCOUNT]],
   ],
 }
 
-const TODAY = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
+const TODAY = new Intl.DateTimeFormat(locale, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
 
 export default function Layout() {
   const { user, logout } = useAuth()
@@ -87,9 +89,7 @@ export default function Layout() {
       <a
         href="#main"
         className="sr-only z-50 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-brand-700 shadow-lg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-      >
-        Bỏ qua điều hướng
-      </a>
+      >{tx('Bỏ qua điều hướng')}</a>
 
       {open && (
         <div
@@ -117,20 +117,20 @@ export default function Layout() {
             </div>
             <div className="leading-tight">
               <div className="font-display text-lg font-extrabold tracking-tight text-slate-900">EduCenter</div>
-              <div className="text-xs text-slate-500">Quản lý trung tâm</div>
+              <div className="text-xs text-slate-500">{tx('Quản lý trung tâm')}</div>
             </div>
           </div>
           <button
             type="button"
             className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 md:hidden"
-            aria-label="Đóng menu"
+            aria-label={tx('Đóng menu')}
             onClick={() => setOpen(false)}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <nav className="relative flex-1 overflow-y-auto px-3 pb-4" aria-label="Điều hướng chính">
+        <nav className="relative flex-1 overflow-y-auto px-3 pb-4" aria-label={tx('Điều hướng chính')}>
           {groups.map(([title, items]) => (
             <div key={title || 'main'} className="space-y-1">
               {title && (
@@ -172,8 +172,8 @@ export default function Layout() {
               <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-accent-500 text-white shadow-md shadow-brand-500/30">
                 <Sparkles className="h-[18px] w-[18px]" />
               </div>
-              <div className="relative mt-3 font-display text-sm font-bold text-slate-900">Luyện cùng AI Coach</div>
-              <div className="relative mt-0.5 text-xs leading-snug text-slate-600">Chấm bài viết, bài nói theo từng tiêu chí.</div>
+              <div className="relative mt-3 font-display text-sm font-bold text-slate-900">{tx('Luyện cùng AI Coach')}</div>
+              <div className="relative mt-0.5 text-xs leading-snug text-slate-600">{tx('Chấm bài viết, bài nói theo từng tiêu chí.')}</div>
               <ArrowRight className="absolute bottom-4 right-4 h-4 w-4 text-brand-700 transition group-hover:translate-x-0.5" />
             </Link>
           </div>
@@ -187,7 +187,7 @@ export default function Layout() {
           <button
             type="button"
             className="btn-ghost !px-2.5 !py-2 md:hidden"
-            aria-label="Mở menu"
+            aria-label={tx('Mở menu')}
             aria-expanded={open}
             aria-controls="sidebar"
             onClick={() => setOpen(true)}
@@ -208,9 +208,19 @@ export default function Layout() {
                 <div className="text-xs font-medium text-brand-700">{ROLE_LABEL[user.role]}</div>
               </div>
             </div>
-            <button className="btn-ghost btn-sm" onClick={logout} aria-label="Đăng xuất">
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={switchLanguage}
+              aria-label={lang === 'en' ? 'Chuyển sang tiếng Việt' : 'Switch to English'}
+              title={lang === 'en' ? 'Chuyển sang tiếng Việt' : 'Switch to English'}
+            >
+              <Languages className="h-4 w-4" />
+              {lang === 'en' ? 'VI' : 'EN'}
+            </button>
+            <button className="btn-ghost btn-sm" onClick={logout} aria-label={tx('Đăng xuất')}>
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Đăng xuất</span>
+              <span className="hidden sm:inline">{tx('Đăng xuất')}</span>
             </button>
           </div>
         </header>

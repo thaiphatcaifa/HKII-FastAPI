@@ -3,6 +3,7 @@ import { Plus, Save } from 'lucide-react'
 import { api } from '../api'
 import { useToast } from './feedback'
 import { Badge, ErrorBox, Field, Loading, Spinner, money, useAsync } from './ui'
+import { tx } from '../i18n'
 
 // Một dòng bảng giá: đơn giá mỗi buổi x số buổi + học liệu
 function PriceRow({ row, onSaved }) {
@@ -24,7 +25,7 @@ function PriceRow({ row, onSaved }) {
         sessions: Number(form.sessions),
         materials_fee: Number(form.materials_fee || 0),
       })
-      toast.success(`Đã lưu giá lớp ${row.class_code}.`)
+      toast.success(tx('Đã lưu giá lớp {0}.', [row.class_code]))
       onSaved()
     } catch (err) {
       toast.error(err.message)
@@ -40,9 +41,9 @@ function PriceRow({ row, onSaved }) {
         <div className="text-xs text-slate-500">{row.class_name}</div>
       </td>
       {[
-        ['unit_price', 'Đơn giá mỗi buổi'],
-        ['sessions', 'Số buổi'],
-        ['materials_fee', 'Học liệu'],
+        ['unit_price', tx('Đơn giá mỗi buổi')],
+        ['sessions', tx('Số buổi')],
+        ['materials_fee', tx('Học liệu')],
       ].map(([key, label]) => (
         <td key={key} className="td">
           <input
@@ -51,18 +52,16 @@ function PriceRow({ row, onSaved }) {
             min="0"
             value={form[key]}
             onChange={set(key)}
-            aria-label={`${label} lớp ${row.class_code}`}
+            aria-label={tx('{0} lớp {1}', [label, row.class_code])}
           />
         </td>
       ))}
       <td className="td whitespace-nowrap font-semibold tabular-nums">
-        {row.total === null && !form.unit_price ? <Badge tone="amber">Chưa có giá</Badge> : money(total)}
+        {row.total === null && !form.unit_price ? <Badge tone="amber">{tx('Chưa có giá')}</Badge> : money(total)}
       </td>
       <td className="td text-right">
         <button className="btn-ghost btn-sm" onClick={save} disabled={busy || !(Number(form.unit_price) > 0 && Number(form.sessions) > 0)}>
-          {busy ? <Spinner /> : <Save className="h-4 w-4" />}
-          Lưu
-        </button>
+          {busy ? <Spinner /> : <Save className="h-4 w-4" />}{tx('Lưu')}</button>
       </td>
     </tr>
   )
@@ -91,46 +90,43 @@ function PromoList({ promos, reload }) {
         percent: Number(form.percent),
         description: form.description.trim() || null,
       })
-      toast.success('Đã thêm mã khuyến mãi.')
+      toast.success(tx('Đã thêm mã khuyến mãi.'))
       setForm({ code: '', percent: '', description: '' })
     })
   }
 
   return (
     <div className="space-y-3">
-      <h3 className="font-semibold text-slate-900">Mã khuyến mãi</h3>
+      <h3 className="font-semibold text-slate-900">{tx('Mã khuyến mãi')}</h3>
       <ul className="flex flex-wrap gap-2">
         {promos.map((p) => (
           <li key={p.id} className="flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm">
             <b className="tabular-nums">{p.code}</b>
-            <span className="text-slate-600">
-              giảm {p.percent}%{p.description ? ` · ${p.description}` : ''}
+            <span className="text-slate-600">{tx('giảm ')}{p.percent}%{p.description ? ` · ${p.description}` : ''}
             </span>
-            <Badge tone={p.is_active ? 'green' : 'gray'}>{p.is_active ? 'Đang dùng' : 'Đã ngừng'}</Badge>
+            <Badge tone={p.is_active ? 'green' : 'gray'}>{p.is_active ? tx('Đang dùng') : tx('Đã ngừng')}</Badge>
             <button
               type="button"
               className="btn-ghost btn-sm"
               onClick={() => run(() => api.patch(`/tuition/promos/${p.id}`, { is_active: !p.is_active }))}
             >
-              {p.is_active ? 'Ngừng' : 'Bật lại'}
+              {p.is_active ? tx('Ngừng') : tx('Bật lại')}
             </button>
           </li>
         ))}
       </ul>
       <form onSubmit={add} className="flex flex-wrap items-end gap-3">
-        <Field label="Mã mới">
+        <Field label={tx('Mã mới')}>
           <input className="input !w-40 uppercase" value={form.code} onChange={set('code')} required minLength={3} maxLength={32} />
         </Field>
-        <Field label="Giảm (%)">
+        <Field label={tx('Giảm (%)')}>
           <input className="input !w-24" type="number" min="1" max="90" value={form.percent} onChange={set('percent')} required />
         </Field>
-        <Field label="Điều kiện">
-          <input className="input !w-64" value={form.description} onChange={set('description')} placeholder="Ví dụ: ưu đãi khai giảng" />
+        <Field label={tx('Điều kiện')}>
+          <input className="input !w-64" value={form.description} onChange={set('description')} placeholder={tx('Ví dụ: ưu đãi khai giảng')} />
         </Field>
         <button className="btn-ghost">
-          <Plus className="h-4 w-4" />
-          Thêm mã
-        </button>
+          <Plus className="h-4 w-4" />{tx('Thêm mã')}</button>
       </form>
       <ErrorBox message={error} />
     </div>
@@ -148,19 +144,19 @@ export default function PriceSettings({ onChanged }) {
   return (
     <div className="card mb-6 animate-pop-in space-y-5">
       <div>
-        <h2 className="font-semibold text-slate-900">Bảng giá niêm yết</h2>
-        <p className="text-sm text-slate-500">Học phí = đơn giá mỗi buổi × số buổi + học liệu, trừ phần trăm của mã khuyến mãi.</p>
+        <h2 className="font-semibold text-slate-900">{tx('Bảng giá niêm yết')}</h2>
+        <p className="text-sm text-slate-500">{tx('Học phí = đơn giá mỗi buổi × số buổi + học liệu, trừ phần trăm của mã khuyến mãi.')}</p>
       </div>
       <ErrorBox message={prices.error || promos.error} />
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="border-b border-slate-200">
             <tr>
-              <th className="th">Lớp</th>
-              <th className="th">Đơn giá mỗi buổi</th>
-              <th className="th">Số buổi</th>
-              <th className="th">Học liệu</th>
-              <th className="th">Học phí</th>
+              <th className="th">{tx('Lớp')}</th>
+              <th className="th">{tx('Đơn giá mỗi buổi')}</th>
+              <th className="th">{tx('Số buổi')}</th>
+              <th className="th">{tx('Học liệu')}</th>
+              <th className="th">{tx('Học phí')}</th>
               <th className="th" />
             </tr>
           </thead>

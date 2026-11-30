@@ -3,11 +3,12 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { CalendarCheck, Eye, EyeOff, Sparkles, Wallet } from 'lucide-react'
 import { useAuth } from '../auth'
 import { ErrorBox, Field, Spinner } from '../components/ui'
+import { lang, switchLanguage, tx } from '../i18n'
 
 const FEATURES = [
-  [CalendarCheck, 'Điểm danh và điểm số', 'Ghi nhận từng buổi học, tổng hợp chuyên cần và điểm trung bình.'],
-  [Wallet, 'Học phí rõ ràng', 'Theo dõi khoản đã đóng, chưa đóng và quá hạn.'],
-  [Sparkles, 'AI Coach', 'Nhận xét bài viết, bài nói tiếng Anh ngay trong hệ thống.'],
+  [CalendarCheck, tx('Điểm danh và điểm số'), tx('Ghi nhận từng buổi học, tổng hợp chuyên cần và điểm trung bình.')],
+  [Wallet, tx('Học phí rõ ràng'), tx('Theo dõi khoản đã đóng, chưa đóng và quá hạn.')],
+  [Sparkles, 'AI Coach', tx('Nhận xét bài viết, bài nói tiếng Anh ngay trong hệ thống.')],
 ]
 
 const GRADIENT = 'bg-gradient-to-br from-brand-200 via-accent-100 to-brand-100'
@@ -67,8 +68,8 @@ function Showcase() {
         <div className="flex items-center gap-4">
           <MiniRing value={0.92} />
           <div>
-            <div className="text-xs text-slate-600">Chuyên cần tháng này</div>
-            <div className="font-display text-lg font-bold text-slate-900">23/25 buổi</div>
+            <div className="text-xs text-slate-600">{tx('Chuyên cần tháng này')}</div>
+            <div className="font-display text-lg font-bold text-slate-900">{tx('23/25 buổi')}</div>
           </div>
         </div>
       </div>
@@ -77,12 +78,12 @@ function Showcase() {
         className="glass absolute right-0 top-8 w-56 animate-float-slow rounded-2xl p-4 shadow-xl shadow-brand-900/10"
         style={{ animationDelay: '-3s' }}
       >
-        <div className="text-xs text-slate-600">Học phí đã thu</div>
+        <div className="text-xs text-slate-600">{tx('Học phí đã thu')}</div>
         <div className="mt-1 font-display text-xl font-extrabold text-slate-900">13.600.000 ₫</div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
           <div className="h-full w-[68%] rounded-full bg-gradient-to-r from-emerald-400 to-teal-400" />
         </div>
-        <div className="mt-1.5 text-[11px] text-slate-600">68% tổng học phí</div>
+        <div className="mt-1.5 text-[11px] text-slate-600">{tx('68% tổng học phí')}</div>
       </div>
 
       <div
@@ -99,9 +100,9 @@ function Showcase() {
           </div>
         </div>
         <div className="space-y-2.5">
-          <MiniBar label="Từ vựng" value={8.5} color="bg-emerald-500" />
-          <MiniBar label="Mạch lạc" value={7.5} color="bg-amber-400" />
-          <MiniBar label="Triển khai ý" value={8} color="bg-sky-500" />
+          <MiniBar label={tx('Từ vựng')} value={8.5} color="bg-emerald-500" />
+          <MiniBar label={tx('Mạch lạc')} value={7.5} color="bg-amber-400" />
+          <MiniBar label={tx('Triển khai ý')} value={8} color="bg-sky-500" />
         </div>
       </div>
     </div>
@@ -118,7 +119,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
-    document.title = 'Đăng nhập · EduCenter'
+    document.title = tx('Đăng nhập · EduCenter')
   }, [])
 
   if (user) return <Navigate to="/" replace />
@@ -139,6 +140,9 @@ export default function Login() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.08fr_1fr]">
+      <button type="button" className="btn-ghost btn-sm fixed right-4 top-4 z-10" onClick={switchLanguage}>
+        {lang === 'en' ? 'Tiếng Việt' : 'English'}
+      </button>
       <div className={`relative hidden overflow-hidden p-10 text-slate-900 lg:flex lg:flex-col lg:justify-between lg:gap-10 xl:p-12 ${GRADIENT}`}>
         <div className="pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-white/60 blur-3xl" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-28 right-0 h-96 w-96 rounded-full bg-accent-200/70 blur-3xl" aria-hidden="true" />
@@ -150,9 +154,7 @@ export default function Login() {
         <Logo className="relative" />
 
         <div className="relative">
-          <h2 className="max-w-md text-balance font-display text-[38px] font-extrabold leading-[1.1] tracking-tight">
-            Quản lý trung tâm gọn gàng, rõ ràng.
-          </h2>
+          <h2 className="max-w-md text-balance font-display text-[38px] font-extrabold leading-[1.1] tracking-tight">{tx('Quản lý trung tâm gọn gàng, rõ ràng.')}</h2>
           <ul className="mt-8 space-y-4">
             {FEATURES.map(([Icon, title, desc]) => (
               <li key={title} className="flex gap-4">
@@ -176,7 +178,7 @@ export default function Login() {
         <div className={`relative px-6 pb-12 pt-8 text-slate-900 lg:hidden ${GRADIENT}`}>
           <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/60 blur-3xl" aria-hidden="true" />
           <Logo className="relative" />
-          <p className="relative mt-4 max-w-xs font-display text-xl font-bold leading-snug">Quản lý trung tâm gọn gàng, rõ ràng.</p>
+          <p className="relative mt-4 max-w-xs font-display text-xl font-bold leading-snug">{tx('Quản lý trung tâm gọn gàng, rõ ràng.')}</p>
         </div>
 
         <div className="pointer-events-none absolute -right-24 top-1/4 hidden h-80 w-80 rounded-full bg-brand-200/40 blur-3xl lg:block" aria-hidden="true" />
@@ -188,12 +190,12 @@ export default function Login() {
             className="w-full max-w-sm space-y-5 lg:rounded-3xl lg:bg-white/85 lg:p-8 lg:shadow-xl lg:shadow-brand-900/10 lg:ring-1 lg:ring-slate-200/70 lg:backdrop-blur"
           >
             <div>
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand-700">Chào mừng trở lại</div>
-              <h1 className="font-display text-[28px] font-extrabold tracking-tight text-slate-900">Đăng nhập</h1>
-              <p className="mt-1 text-sm text-slate-600">Nhập tài khoản do trung tâm cấp để tiếp tục.</p>
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand-700">{tx('Chào mừng trở lại')}</div>
+              <h1 className="font-display text-[28px] font-extrabold tracking-tight text-slate-900">{tx('Đăng nhập')}</h1>
+              <p className="mt-1 text-sm text-slate-600">{tx('Nhập tài khoản do trung tâm cấp để tiếp tục.')}</p>
             </div>
             <ErrorBox message={error} />
-            <Field label="Tên đăng nhập">
+            <Field label={tx('Tên đăng nhập')}>
               <input
                 className="input"
                 value={username}
@@ -203,7 +205,7 @@ export default function Login() {
                 required
               />
             </Field>
-            <Field label="Mật khẩu">
+            <Field label={tx('Mật khẩu')}>
               <div className="relative">
                 <input
                   className="input !pr-11"
@@ -216,7 +218,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={showPassword ? tx('Ẩn mật khẩu') : tx('Hiện mật khẩu')}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -225,7 +227,7 @@ export default function Login() {
             </Field>
             <button className="btn-primary w-full py-3" disabled={busy}>
               {busy && <Spinner />}
-              {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
+              {busy ? tx('Đang đăng nhập…') : tx('Đăng nhập')}
             </button>
           </form>
         </div>

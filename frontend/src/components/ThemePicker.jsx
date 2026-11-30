@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { THEMES, getTheme, setTheme } from '../theme'
+import { tx } from '../i18n'
 
 // Chọn bảng màu giao diện; đổi ngay và được lưu trên trình duyệt này.
 export default function ThemePicker() {
@@ -12,9 +13,9 @@ export default function ThemePicker() {
 
   return (
     <section className="card">
-      <h2 className="text-base font-semibold text-slate-900">Giao diện</h2>
-      <p className="mt-1 text-sm text-slate-500">Chọn bảng màu bạn thấy dễ chịu nhất. Lựa chọn được lưu trên trình duyệt này.</p>
-      <div role="radiogroup" aria-label="Bảng màu giao diện" className="mt-4 grid gap-3">
+      <h2 className="text-base font-semibold text-slate-900">{tx('Giao diện')}</h2>
+      <p className="mt-1 text-sm text-slate-500">{tx('Chọn bảng màu bạn thấy dễ chịu nhất. Lựa chọn được lưu trên trình duyệt này.')}</p>
+      <div role="radiogroup" aria-label={tx('Bảng màu giao diện')} className="mt-4 grid gap-3">
         {THEMES.map((t) => {
           const on = t.id === current
           return (

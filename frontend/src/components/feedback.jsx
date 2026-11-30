@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, CircleHelp, Info, TriangleAlert, X } from 'lucide-react'
+import { tx } from '../i18n'
 
 // Thông báo nổi (toast) và hộp xác nhận dùng chung cho cả ứng dụng.
 //   const toast = useToast();     toast.success('Đã lưu.');  toast.error('Lỗi ...')
@@ -27,7 +28,7 @@ function Toast({ toast, onClose }) {
         type="button"
         onClick={onClose}
         className="-mr-1 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-        aria-label="Đóng thông báo"
+        aria-label={tx('Đóng thông báo')}
       >
         <X className="h-4 w-4" />
       </button>
@@ -198,7 +199,7 @@ export function UiProvider({ children }) {
 
 function useUi() {
   const ctx = useContext(UiContext)
-  if (!ctx) throw new Error('useToast / useConfirm phải được dùng bên trong <UiProvider>.')
+  if (!ctx) throw new Error(tx('useToast / useConfirm phải được dùng bên trong <UiProvider>.'))
   return ctx
 }
 

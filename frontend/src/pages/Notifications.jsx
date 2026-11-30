@@ -4,12 +4,13 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../components/feedback'
 import { Badge, EmptyState, ErrorBox, Field, Loading, PageTitle, Spinner, fmtDate, useAsync } from '../components/ui'
+import { tx } from '../i18n'
 
 const STATUS = {
-  sent: { label: 'Đã gửi', tone: 'green' },
-  simulated: { label: 'Mô phỏng (chưa cấu hình SMTP)', tone: 'blue' },
-  no_email: { label: 'Giáo viên chưa có email', tone: 'amber' },
-  failed: { label: 'Gửi lỗi', tone: 'red' },
+  sent: { label: tx('Đã gửi'), tone: 'green' },
+  simulated: { label: tx('Mô phỏng (chưa cấu hình SMTP)'), tone: 'blue' },
+  no_email: { label: tx('Giáo viên chưa có email'), tone: 'amber' },
+  failed: { label: tx('Gửi lỗi'), tone: 'red' },
 }
 
 // Hôm qua theo giờ máy, dạng YYYY-MM-DD cho ô chọn ngày
@@ -36,8 +37,8 @@ export default function Notifications() {
       const made = r.sent + r.simulated + r.no_email + r.failed
       toast.success(
         r.classes === 0
-          ? 'Ngày này không lớp nào có lịch dạy.'
-          : `${r.classes} lớp có lịch: ${made} email mới, ${r.skipped} đã có sẵn, ${r.no_concern} lớp không có học viên cần chú ý.`,
+          ? tx('Ngày này không lớp nào có lịch dạy.')
+          : tx('{0} lớp có lịch: {1} email mới, {2} đã có sẵn, {3} lớp không có học viên cần chú ý.', [r.classes, made, r.skipped, r.no_concern]),
       )
       await emails.reload()
     } catch (err) {
@@ -50,28 +51,24 @@ export default function Notifications() {
   return (
     <>
       <PageTitle
-        title="Email nhắc việc"
-        subtitle="Gợi ý hành động cho giáo viên, tự quét 07:00 (giờ Việt Nam) ngày hôm sau mỗi buổi dạy."
+        title={tx('Email nhắc việc')}
+        subtitle={tx('Gợi ý hành động cho giáo viên, tự quét 07:00 (giờ Việt Nam) ngày hôm sau mỗi buổi dạy.')}
       />
       {user.role === 'admin' && (
         <form onSubmit={run} className="card mb-6 flex flex-wrap items-end gap-3">
-          <Field label="Buổi dạy ngày">
+          <Field label={tx('Buổi dạy ngày')}>
             <input className="input" type="date" value={day} onChange={(e) => setDay(e.target.value)} required />
           </Field>
           <button className="btn-primary" disabled={busy}>
-            {busy ? <Spinner /> : <Send className="h-4 w-4" />}
-            Quét và gửi ngay
-          </button>
-          <p className="text-xs text-slate-500">Chạy lại cùng ngày không gửi trùng.</p>
+            {busy ? <Spinner /> : <Send className="h-4 w-4" />}{tx('Quét và gửi ngay')}</button>
+          <p className="text-xs text-slate-500">{tx('Chạy lại cùng ngày không gửi trùng.')}</p>
         </form>
       )}
       <ErrorBox message={emails.error} />
       {emails.loading ? (
         <Loading />
       ) : (emails.data || []).length === 0 ? (
-        <EmptyState icon={Mail} title="Chưa có email nào">
-          Email xuất hiện sau lần quét đầu tiên của một ngày có lịch dạy.
-        </EmptyState>
+        <EmptyState icon={Mail} title={tx('Chưa có email nào')}>{tx('Email xuất hiện sau lần quét đầu tiên của một ngày có lịch dạy.')}</EmptyState>
       ) : (
         <div className="space-y-2">
           {emails.data.map((m) => (
@@ -80,8 +77,7 @@ export default function Notifications() {
                 <Mail className="h-4 w-4 shrink-0 text-brand-700" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-slate-900">{m.subject}</span>
-                  <span className="block text-xs text-slate-500">
-                    Gửi {m.teacher_name || '—'} {m.to_email ? `<${m.to_email}>` : ''} · buổi {fmtDate(m.session_date)}
+                  <span className="block text-xs text-slate-500">{tx('Gửi ')}{m.teacher_name || '—'} {m.to_email ? `<${m.to_email}>` : ''}{tx(' · buổi ')}{fmtDate(m.session_date)}
                   </span>
                 </span>
                 <Badge tone={STATUS[m.status]?.tone || 'gray'}>{STATUS[m.status]?.label || m.status}</Badge>
