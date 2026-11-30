@@ -96,7 +96,7 @@ docker compose run --rm --no-deps -e TEST_DATABASE_URL=postgresql+psycopg://hkii
 - Lệnh trên dùng mật khẩu mặc định khi **không có** file `.env`. Nếu đã chép `.env.example` thành `.env` thì thay `hkii_dev` bằng giá trị `POSTGRES_PASSWORD` trong `.env` (file mẫu là `doi_mat_khau_nay`), và đổi cả `POSTGRES_USER` nếu đã sửa.
 - Mỗi test xóa và tạo lại toàn bộ bảng, nên `conftest.py` từ chối chạy nếu tên CSDL không có chữ `test` hoặc URL trùng `DATABASE_URL`.
 
-Kết quả mong đợi ở cả hai lệnh: `145 passed`, độ phủ tổng 99%. Mỗi lần chạy mất khoảng 2 phút vì băm mật khẩu bcrypt cho dữ liệu mẫu ở mỗi test.
+Kết quả mong đợi ở cả hai lệnh: `165 passed`, độ phủ tổng 98%. Mỗi lần chạy mất khoảng 5 đến 10 phút vì băm mật khẩu bcrypt cho dữ liệu mẫu ở mỗi test.
 
 **CI:** `.github/workflows/ci.yml` chạy mỗi lần push và pull request: pytest trên SQLite, pytest trên PostgreSQL (service container), cả hai kèm `--cov=app --cov-fail-under=90` (độ phủ dưới 90% thì CI báo đỏ), `npm ci` và `npm run build`.
 
@@ -111,6 +111,20 @@ GEMINI_API_KEY=khoa_cua_ban
 Có thể khai thêm khóa và model dự phòng, cách nhau bằng dấu phẩy, ví dụ `GEMINI_API_KEY=khoa_chinh,khoa_phu` và `GEMINI_MODEL=model_chinh,model_phu`. Khóa bị từ chối hoặc hết hạn mức thì hệ thống thử khóa kế tiếp; model quá tải hoặc hết thời gian thì thử model kế tiếp; log `hkii.gemini` ghi mã lỗi và phương án kế tiếp, không ghi khóa.
 
 rồi `docker compose up -d --build`. **Không commit file `.env`** (đã nằm trong `.gitignore`). Nếu Gemini lỗi hoặc trả sai định dạng, hệ thống tự rơi về bộ theo luật; nguyên nhân (chỉ loại lỗi, không có nội dung bài) nằm trong log `hkii.coach` / `hkii.ai`.
+
+### 1.7b Email nhắc việc và giờ chạy hằng ngày (tùy chọn)
+
+Mặc định email chỉ ghi vào hộp thư đi (trang **Email nhắc việc**). Muốn gửi thật, điền vào `.env` (không commit):
+
+```
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=tai_khoan_gui
+SMTP_PASSWORD=mat_khau_ung_dung
+SMTP_FROM=dia_chi_gui
+```
+
+Giờ quét theo giờ Việt Nam: `DIGEST_TIME=07:00`, `RECONCILE_TIME=08:30`. Đổi xong chạy `docker compose up -d api` rồi `docker compose restart web`.
 
 ### 1.8 Chạy riêng giao diện để phát triển (tùy chọn)
 
@@ -225,7 +239,7 @@ mở sẵn 2 tab trình duyệt (http://localhost:8080 và http://localhost:8000
 | 4:30 đến 5:30 | Tab **Cảnh báo**: đủ 3 mức Rủi ro cao, Rủi ro trung bình, Ổn định; bấm **Gợi ý hành động** ở học viên rủi ro cao | "Mức rủi ro tính bằng luật nên giải thích được từng lý do; AI chỉ gợi ý 3 hành động và không nhận tên học viên." |
 | 5:30 đến 6:20 | Đăng xuất, đăng nhập **`ph.an`** → **Tổng quan** có thẻ nhận xét giáo viên đã công bố; xem **Chuyên cần**, **Điểm số**, **Học phí** của con | "Phụ huynh chỉ xem được con mình và chỉ thấy nhận xét đã được giáo viên duyệt, công bố." |
 | 6:20 đến 7:20 | Đăng nhập **`hv01`** → **AI Coach**: dán đoạn văn có vài lỗi (ví dụ `i like a apple. I read the the book.`) → **Chấm bài** | "Kết quả có điểm từng tiêu chí và lỗi kèm câu sửa. Có Gemini thì Gemini chấm; không có key hoặc lỗi thì tự chuyển sang bộ luật. Giới hạn 20 lượt/ngày." |
-| 7:20 đến 8:00 | Trang **Tài khoản** → đổi bảng màu **Xanh biển**; mở http://localhost:8000/docs, bấm thử `/health` | "Giao diện có 3 bảng màu lưu trên trình duyệt. API tự sinh tài liệu OpenAPI, tổng cộng 52 API. Backend có 145 test tự động, độ phủ 99%, chạy trên cả SQLite và PostgreSQL." |
+| 7:20 đến 8:00 | Trang **Tài khoản** → đổi bảng màu **Xanh biển**; mở http://localhost:8000/docs, bấm thử `/health` | "Giao diện có 3 bảng màu lưu trên trình duyệt. API tự sinh tài liệu OpenAPI, tổng cộng 65 API. Backend có 165 test tự động, độ phủ 98%, chạy trên cả SQLite và PostgreSQL." |
 
 **Demo mở rộng (nếu còn thời gian): quy trình nhận xét AI.** Đăng nhập **`gv.lan`**, mở lớp **IELTS-A1**:
 

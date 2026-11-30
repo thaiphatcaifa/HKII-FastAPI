@@ -1199,7 +1199,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"student_id\": {{student_id}},\n  \"amount\": 1500000,\n  \"due_date\": \"2030-12-31\",\n  \"note\": \"Khoản thử Postman\"\n}",
+              "raw": "{\n  \"student_id\": {{student_id}},\n  \"class_id\": {{class_id}},\n  \"due_date\": \"2030-12-31\",\n  \"note\": \"Khoản thử Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1242,7 +1242,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"amount\": 1800000,\n  \"note\": \"Đã điều chỉnh\"\n}",
+              "raw": "{\n  \"promo_code\": \"KHAIGIANG10\",\n  \"note\": \"Áp mã khai giảng\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1257,7 +1257,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Số tiền mới\", () => pm.expect(pm.response.json().amount).to.eql(1800000));"
+                  "pm.test(\"Đã giảm 10%\", () => pm.expect(pm.response.json().discount_percent).to.eql(10));"
                 ]
               }
             }
@@ -1312,7 +1312,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"student_id\": {{student_id}},\n  \"amount\": 1500000,\n  \"due_date\": \"2030-12-31\",\n  \"note\": \"Khoản thử Postman\"\n}",
+              "raw": "{\n  \"student_id\": {{student_id}},\n  \"class_id\": {{class_id}},\n  \"due_date\": \"2030-12-31\",\n  \"note\": \"Khoản thử Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

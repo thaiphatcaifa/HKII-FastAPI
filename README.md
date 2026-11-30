@@ -20,11 +20,12 @@ Database + Cloud Functions) bằng **FastAPI**, **PostgreSQL** và **Docker**. P
 | 1 | Đăng nhập và phân quyền (JWT, 4 vai trò) | `/auth/login`, `/auth/me`, `/users`, `/students` |
 | 2 | Lớp học và học viên | `/classes`, `/classes/{id}` (xem, sửa, xóa lớp trống), `/classes/{id}/students` |
 | 3 | Điểm danh và điểm số (+ báo cáo) | `/attendance/batch`, `/attendance/summary/{id}`, `/scores`, `/reports/class/{id}/summary`, `/reports/class/{id}/export.xlsx` |
-| 4 | Học phí | `/tuition`, `/tuition/{id}` (sửa, xóa khoản chưa đóng), `/tuition/{id}/pay`, `/tuition/mark-overdue`, `/tuition/summary` |
+| 4 | Học phí | `/tuition`, `/tuition/{id}` (sửa, xóa khoản chưa đóng), `/tuition/{id}/pay`, `/tuition/mark-overdue`, `/tuition/summary`, `/tuition/prices`, `/tuition/promos`, `/tuition/quote`, `/tuition/bank-notices`, `/tuition/reconcile` |
 | 5 | AI Coach (chấm theo tiêu chí, sửa lỗi, theo dõi tiến bộ) | `/coach/feedback`, `/coach/history`, `/coach/progress` |
-| + | AI hỗ trợ giáo viên (cảnh báo rủi ro + nhận xét học viên) | `/ai/risk`, `/ai/risk/advice`, `/ai/reviews`, `/ai/reviews/{id}/publish` |
+| + | AI hỗ trợ giáo viên (cảnh báo rủi ro + nhận xét học viên) | `/ai/risk`, `/ai/risk/advice`, `/ai/reviews`, `/ai/reviews/manual`, `/ai/reviews/{id}/publish`, `/ai/status` |
+| + | Email nhắc việc giáo viên (quét 07:00) | `/notifications/teacher-digest`, `/notifications/emails` |
 
-Tổng cộng **52 API** trên 38 đường dẫn (đếm từ OpenAPI `/openapi.json`): users 9, classes 9, ai 8, tuition 7, scores 5, auth 4, attendance 3, coach 3, reports 3, system 1.
+Tổng cộng **65 API** trên 49 đường dẫn (đếm từ OpenAPI `/openapi.json`): tuition 16, ai 10, classes 9, users 9, scores 5, auth 4, attendance 3, coach 3, reports 3, notifications 2, system 1.
 
 Vai trò: `admin`, `teacher`, `student`, `parent`. Quyền được kiểm tra ở `backend/app/deps.py`
 (thay cho `database.rules.json` của Firebase).
@@ -55,7 +56,7 @@ Tài khoản mẫu (mật khẩu `SEED_PASSWORD`, mặc định `Hkii@12345`; **
 
 ## Chạy test
 
-Có **145 test**, độ phủ **99%** (`pytest-cov`). Code nằm trong image nên sau khi sửa code hoặc test phải build lại: `docker compose build api`.
+Có **165 test**, độ phủ **98%** (`pytest-cov`). Code nằm trong image nên sau khi sửa code hoặc test phải build lại: `docker compose build api`.
 
 Mặc định test dùng SQLite riêng, không đụng PostgreSQL:
 
@@ -104,8 +105,24 @@ Nguyên tắc: **AI chỉ đề xuất, giáo viên quyết định**; không c�
   Bấm **Gợi ý hành động** (`POST /ai/risk/advice`) để AI đề xuất 3 việc nên làm. Không dùng dữ liệu học phí.
 - **Nhận xét học viên** (`/ai/reviews`): AI soạn **bản nháp** → giáo viên sửa (`PATCH`) → **Công bố** (`POST .../publish`) → học viên và phụ huynh mới thấy
   ở trang Tổng quan. Có thể **Thu hồi** về nháp hoặc xóa. Học viên/phụ huynh chỉ đọc được bản đã công bố của chính mình.
+  Giáo viên cũng **tự viết** được (`POST /ai/reviews/manual`), dùng được khi AI không hoạt động và không tính vào giới hạn lượt.
+- **Gợi ý theo quy tắc nội bộ:** trước khi gọi AI, hệ thống lấy quy tắc theo loại buổi học viên vắng hoặc trễ (nội quy, học thường, ôn tập,
+  thi giữa khóa, cuối khóa) và theo dấu hiệu rủi ro; AI chỉ chọn và diễn đạt lại, không dùng được AI thì lấy thẳng quy tắc. Căn cứ hiện dưới gợi ý.
 - **Riêng tư:** lời nhắc gửi cho Gemini chỉ chứa **con số** (tỷ lệ chuyên cần, điểm), không có tên học viên hay ghi chú tự do.
 - **Giới hạn:** mỗi giáo viên tối đa `AI_DAILY_LIMIT` lượt/ngày (mặc định 30, tính chung nhận xét và gợi ý, theo giờ UTC), quá mức trả `429`.
+
+## Học phí, đối soát và email nhắc việc
+
+- **Học phí theo bảng giá:** mỗi lớp có đơn giá mỗi buổi, số buổi, học liệu; học phí = đơn giá × số buổi + học liệu, trừ phần trăm mã
+  khuyến mãi. Admin sửa bảng giá và mã ở nút **Bảng giá**; không nhập hay sửa tay số tiền (gửi `amount` bị trả `400`).
+- **Đối soát (mô phỏng dịch vụ trung gian):** mỗi khoản có mã `HP<id>`; nút **Đối soát** giả lập ngân hàng báo tiền về. Lúc 08:30
+  (giờ Việt Nam) hoặc khi bấm **Quét ngay**, đúng mã và đúng số tiền thì ghi nhận đã đóng.
+- **Email nhắc việc:** 07:00 (giờ Việt Nam) quét các buổi dạy hôm trước theo lịch lớp, gửi cho giáo viên danh sách học viên cần chú ý
+  kèm việc nên làm lấy từ `backend/app/data/advice_rules.json` (bản nháp, quy tắc theo loại buổi). Có `SMTP_HOST` thì gửi thật,
+  không thì ghi vào hộp thư đi (trang **Email nhắc việc**). Mỗi lớp mỗi ngày một email.
+- Đổi giờ bằng `DIGEST_TIME`, `RECONCILE_TIME`; máy chủ khởi động sau giờ đó hơn một tiếng thì chờ ngày kế tiếp.
+- Giao diện có nút đổi ngôn ngữ **EN / VI**; điểm danh theo lịch dạy; cờ chuyên cần ở cổng gia đình (từ 75% tốt, 50–75% cần cải thiện,
+  dưới 50% đáng báo động).
 
 ## Cấu trúc
 
@@ -124,9 +141,11 @@ backend/
   app/
     main.py config.py db.py models.py schemas.py security.py deps.py seed.py
     errors.py error_handlers.py logging_config.py pagination.py
-    routers/          # ENDPOINTS: chỉ lo HTTP + phân quyền (auth users classes attendance scores tuition reports coach ai)
+    routers/          # ENDPOINTS: chỉ lo HTTP + phân quyền (auth users classes attendance scores tuition reports coach ai notifications)
     crud/             # CRUD: toàn bộ truy vấn ORM/SQL (users classes attendance scores tuition coach ai_notes)
-    services/         # report.py (pandas), gemini.py (gọi Gemini + dự phòng), coach.py (chấm bài), insights.py (luật rủi ro), insights_ai.py (AI soạn nháp)
+    services/         # report.py (pandas), gemini.py (gọi Gemini + dự phòng), coach.py (chấm bài), insights.py (luật rủi ro), insights_ai.py (AI soạn nháp),
+                      # pricing.py (học phí theo bảng giá), advice_rules.py (quy tắc theo buổi), scheduler.py (việc chạy theo giờ VN), teacher_digest.py (email)
+    data/             # advice_rules.json: bảng quy tắc gợi ý hành động
   tests/              # test_api.py (luồng chính), test_extra.py (phân trang, PUT, lỗi, logging), test_ai.py (AI hỗ trợ giáo viên),
                       # test_coach.py (AI Coach), test_config.py (APP_ENV, bảo vệ CSDL chính), test_classes_delete.py (xóa lớp),
                       # test_tuition_edit.py (sửa, xóa học phí), test_coverage.py (nhánh lỗi, phân quyền, dữ liệu mẫu)
@@ -165,8 +184,8 @@ Giao diện được viết mới, gọn, chỉ phục vụ 5 module trên: thô
 
 | Vai trò | Màn hình |
 |---|---|
-| admin | Tổng quan, Lớp học (tạo, sửa, xóa lớp trống, ghi danh), Người dùng, Học phí (tạo, sửa, xóa khoản chưa đóng, ghi nhận đã đóng), AI Coach |
-| teacher | Lớp của mình: Học viên / Điểm danh / Điểm số / Báo cáo (xuất Excel) / Cảnh báo / Nhận xét AI, AI Coach |
+| admin | Tổng quan, Lớp học (tạo, sửa, xóa lớp trống, ghi danh), Người dùng, Học phí (tạo, sửa, xóa khoản chưa đóng, ghi nhận đã đóng, bảng giá, đối soát), Email nhắc việc, AI Coach |
+| teacher | Lớp của mình: Học viên / Điểm danh (theo lịch dạy) / Điểm số / Báo cáo (xuất Excel) / Cảnh báo / Nhận xét AI, Email nhắc việc, AI Coach |
 | student | Tổng quan (kèm nhận xét giáo viên đã công bố), Chuyên cần, Điểm số, Học phí, AI Coach |
 | parent | Tổng quan, Chuyên cần, Điểm số, Học phí, chọn từng con (không có AI Coach) |
 
