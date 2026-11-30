@@ -101,9 +101,8 @@ def test_score_validation_and_summary(client, teacher, admin):
 def test_tuition_overdue_and_pay(client, admin):
     past = (dt.date.today() - dt.timedelta(days=3)).isoformat()
     sid = user_id(client, admin, "hv01")
-    created = client.post(
-        "/tuition", json={"student_id": sid, "amount": 1000000, "due_date": past}, headers=admin
-    )
+    cid = next(c["id"] for c in client.get("/classes", headers=admin).json() if c["code"] == "IELTS-A1")
+    created = client.post("/tuition", json={"student_id": sid, "class_id": cid, "due_date": past}, headers=admin)
     assert created.status_code == 201
     record_id = created.json()["id"]
     assert client.post("/tuition/mark-overdue", headers=admin).json()["updated"] >= 1

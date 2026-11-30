@@ -151,11 +151,38 @@ class TuitionRecord(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     student_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     class_id: Mapped[int | None] = mapped_column(ForeignKey("classes.id", ondelete="SET NULL"))
-    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # số phải đóng, đã trừ khuyến mãi
+    # Giá gốc theo bảng giá lúc tạo, phần trăm và mã đã áp (NULL ở các khoản tạo trước khi có bảng giá)
+    base_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    discount_percent: Mapped[int | None] = mapped_column(Integer)
+    promo_code: Mapped[str | None] = mapped_column(String(32))
     due_date: Mapped[dt.date] = mapped_column(Date, index=True)
     status: Mapped[TuitionStatus] = mapped_column(_enum(TuitionStatus), default=TuitionStatus.unpaid)
     paid_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     note: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CoursePrice(Base):
+    """Giá niêm yết của một lớp: học phí = đơn giá mỗi buổi x số buổi + học liệu."""
+
+    __tablename__ = "course_prices"
+
+    class_id: Mapped[int] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"), primary_key=True)
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    sessions: Mapped[int] = mapped_column(Integer)
+    materials_fee: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0"))
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class PromoCode(Base):
+    __tablename__ = "promo_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, index=True)  # lưu chữ hoa
+    percent: Mapped[int] = mapped_column(Integer)
+    description: Mapped[str | None] = mapped_column(String(200))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

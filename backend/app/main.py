@@ -24,11 +24,13 @@ async def lifespan(_: FastAPI):
     check_security_config(settings, logger)
     logger.info("Khởi động HKII API (app_env=%s, log_level=%s)", settings.app_env, settings.log_level)
     if settings.seed_on_start:
-        from app.seed import seed_if_empty
+        from app.seed import ensure_reference_data, seed_if_empty
 
         with SessionLocal() as db:
             if seed_if_empty(db):
                 logger.info("Đã tạo dữ liệu mẫu")
+            else:
+                ensure_reference_data(db)  # bảng giá, mã khuyến mãi mẫu cho CSDL có từ trước
     if settings.auto_overdue_enabled:
         await run_in_threadpool(refresh_overdue, True)  # quét học phí quá hạn một lần khi khởi động
     yield

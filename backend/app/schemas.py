@@ -174,25 +174,31 @@ class ScoreClassSummary(BaseModel):
 
 # ---------- Tuition ----------
 class TuitionCreate(BaseModel):
+    """Học phí do hệ thống tính theo bảng giá của lớp, trừ mã khuyến mãi nếu có."""
+
     model_config = ConfigDict(
-        json_schema_extra={"examples": [{"student_id": 4, "class_id": 1, "amount": 1500000, "due_date": "2026-12-31"}]}
+        json_schema_extra={
+            "examples": [{"student_id": 4, "class_id": 1, "due_date": "2026-12-31", "promo_code": "KHAIGIANG10"}]
+        }
     )
 
     student_id: int
     class_id: int | None = None
-    amount: float = Field(gt=0)
     due_date: dt.date
     note: str | None = Field(default=None, max_length=300)
+    promo_code: str | None = Field(default=None, max_length=32)
+    amount: float | None = Field(default=None, gt=0, description="Không dùng: gửi lên sẽ bị từ chối.")
 
 
 class TuitionUpdate(BaseModel):
-    """Sửa khoản học phí CHƯA đóng: chỉ đổi số tiền, hạn đóng, ghi chú (gửi trường nào sửa trường đó)."""
+    """Sửa khoản học phí CHƯA đóng: hạn đóng, ghi chú, mã khuyến mãi (gửi trường nào sửa trường đó)."""
 
-    model_config = ConfigDict(json_schema_extra={"examples": [{"amount": 1800000, "due_date": "2026-12-15", "note": "Giảm 10%"}]})
+    model_config = ConfigDict(json_schema_extra={"examples": [{"due_date": "2026-12-15", "promo_code": "SUKIEN20"}]})
 
-    amount: float | None = Field(default=None, gt=0)
     due_date: dt.date | None = None
     note: str | None = Field(default=None, max_length=300)
+    promo_code: str | None = Field(default=None, max_length=32)
+    amount: float | None = Field(default=None, gt=0, description="Không dùng: số tiền không sửa tay được.")
 
 
 class TuitionOut(ORM):
@@ -200,10 +206,66 @@ class TuitionOut(ORM):
     student_id: int
     class_id: int | None
     amount: float
+    base_amount: float | None
+    discount_percent: int | None
+    promo_code: str | None
     due_date: dt.date
     status: TuitionStatus
     paid_at: dt.datetime | None
     note: str | None
+
+
+class CoursePriceIn(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"examples": [{"unit_price": 150000, "sessions": 24, "materials_fee": 200000}]})
+
+    unit_price: float = Field(gt=0)
+    sessions: int = Field(ge=1, le=300)
+    materials_fee: float = Field(default=0, ge=0)
+
+
+class CoursePriceOut(BaseModel):
+    class_id: int
+    class_code: str
+    class_name: str
+    unit_price: float | None
+    sessions: int | None
+    materials_fee: float | None
+    total: float | None  # None: lớp chưa có giá niêm yết
+
+
+class PromoIn(BaseModel):
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        json_schema_extra={"examples": [{"code": "KHAIGIANG10", "percent": 10, "description": "Ưu đãi khai giảng"}]},
+    )
+
+    code: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")
+    percent: int = Field(ge=1, le=90)
+    description: str | None = Field(default=None, max_length=200)
+
+
+class PromoActiveIn(BaseModel):
+    is_active: bool
+
+
+class PromoOut(ORM):
+    id: int
+    code: str
+    percent: int
+    description: str | None
+    is_active: bool
+
+
+class QuoteOut(BaseModel):
+    class_id: int
+    unit_price: float
+    sessions: int
+    materials_fee: float
+    base_amount: float
+    promo_code: str | None
+    discount_percent: int
+    discount_amount: float
+    amount: float
 
 
 class TuitionSummary(BaseModel):
@@ -353,6 +415,12 @@ class ReviewOut(ORM):
     created_at: dt.datetime
     updated_at: dt.datetime
     published_at: dt.datetime | None
+
+
+class AiStatusOut(BaseModel):
+    state: Literal["ok", "overloaded", "down", "cost", "unknown"]
+    label: str
+    checked_at: dt.datetime | None
 
 
 # ---------- Nhập người dùng từ CSV ----------

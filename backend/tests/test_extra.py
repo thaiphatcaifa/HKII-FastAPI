@@ -146,7 +146,8 @@ def test_background_task_marks_overdue_after_listing(client, admin, monkeypatch)
     tuition_jobs.reset_throttle()
     past = (dt.date.today() - dt.timedelta(days=5)).isoformat()
     sid = user_id(client, admin, "hv01")
-    created = client.post("/tuition", json={"student_id": sid, "amount": 500000, "due_date": past}, headers=admin)
+    cid = next(c["id"] for c in client.get("/classes", headers=admin).json() if c["code"] == "IELTS-A1")
+    created = client.post("/tuition", json={"student_id": sid, "class_id": cid, "due_date": past}, headers=admin)
     record_id = created.json()["id"]
     client.get("/tuition", headers=admin)  # trả kết quả xong thì việc nền chạy
     rows = client.get("/tuition?status=overdue", headers=admin).json()

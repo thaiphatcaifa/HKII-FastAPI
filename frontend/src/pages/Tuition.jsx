@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { CalendarClock, CircleCheck, Download, Pencil, Plus, Save, Trash2, TriangleAlert, Wallet, X } from 'lucide-react'
+import { CalendarClock, CircleCheck, Download, Pencil, Plus, Save, Tags, Trash2, TriangleAlert, Wallet, X } from 'lucide-react'
 import { api, download } from '../api'
 import { useAuth } from '../auth'
 import { useConfirm, useToast } from '../components/feedback'
+import PriceSettings from '../components/PriceSettings'
 import StudentPicker, { useStudentChoice } from '../components/StudentPicker'
 import {
   Avatar,
@@ -26,7 +27,15 @@ import {
   useAsync,
 } from '../components/ui'
 
-const EMPTY_FORM = { student_id: '', amount: '', due_date: '', note: '' }
+const EMPTY_FORM = { student_id: '', class_id: '', promo_code: '', due_date: '', note: '' }
+
+// Dòng nhỏ dưới số tiền khi có khuyến mãi: giá gốc và phần trăm giảm
+const DiscountHint = ({ row }) =>
+  row.discount_percent > 0 ? (
+    <div className="text-xs font-normal text-slate-500">
+      Giá gốc {money(row.base_amount)} · giảm {row.discount_percent}% ({row.promo_code})
+    </div>
+  ) : null
 
 // Khoản quá hạn lên đầu, rồi chưa đóng (hạn gần nhất trước), cuối cùng là đã đóng (mới nhất trước)
 const RANK = { overdue: 0, unpaid: 1, paid: 2 }
@@ -111,6 +120,7 @@ function TuitionList({ rows, nameOf, onPay, onEdit, onDelete, busyId, emptyHint 
                   </div>
                 )}
                 <div className="text-xl font-bold tabular-nums tracking-tight text-slate-900">{money(t.amount)}</div>
+                <DiscountHint row={t} />
               </div>
               <StatusBadge status={t.status} />
             </div>
@@ -146,7 +156,10 @@ function TuitionList({ rows, nameOf, onPay, onEdit, onDelete, busyId, emptyHint 
                     <NameCell name={nameOf(t.student_id)} />
                   </td>
                 )}
-                <td className="td text-right font-semibold tabular-nums text-slate-900">{money(t.amount)}</td>
+                <td className="td text-right font-semibold tabular-nums text-slate-900">
+                  {money(t.amount)}
+                  <DiscountHint row={t} />
+                </td>
                 <td className="td">
                   <div>{fmtDate(t.due_date)}</div>
                   <DueHint row={t} />
@@ -169,13 +182,48 @@ function TuitionList({ rows, nameOf, onPay, onEdit, onDelete, busyId, emptyHint 
   )
 }
 
-function CreateTuition({ students, onCreated, onCancel }) {
+// Ô chọn mã khuyến mãi đang áp dụng
+const PromoSelect = ({ promos, value, onChange, disabled }) => (
+  <select className="input" value={value} onChange={onChange} disabled={disabled}>
+    <option value="">— Không áp dụng —</option>
+    {promos
+      .filter((p) => p.is_active || p.code === value)
+      .map((p) => (
+        <option key={p.id} value={p.code}>
+          {p.code} (giảm {p.percent}%)
+        </option>
+      ))}
+  </select>
+)
+
+// Số tiền máy chủ tính theo bảng giá của lớp đã chọn
+function Quote({ classId, promoCode }) {
+  const { data, error } = useAsync(
+    () =>
+      classId
+        ? api.get(`/tuition/quote?class_id=${classId}${promoCode ? `&promo_code=${promoCode}` : ''}`)
+        : Promise.resolve(null),
+    [classId, promoCode],
+  )
+  if (!classId) return <p className="text-sm text-slate-500">Chọn lớp để xem học phí theo bảng giá.</p>
+  if (error) return <ErrorBox message={error} />
+  if (!data) return <p className="text-sm text-slate-500">Đang tính…</p>
+  return (
+    <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700">
+      {money(data.unit_price)} × {data.sessions} buổi + học liệu {money(data.materials_fee)} = {money(data.base_amount)}
+      {data.discount_percent > 0 && ` − ${data.discount_percent}% (${money(data.discount_amount)})`}
+      {' → phải đóng '}
+      <b className="tabular-nums text-slate-900">{money(data.amount)}</b>
+    </p>
+  )
+}
+
+function CreateTuition({ students, classes, promos, onCreated, onCancel }) {
   const toast = useToast()
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
-  const amount = Number(form.amount)
 
   const submit = async (e) => {
     e.preventDefault()
@@ -184,7 +232,8 @@ function CreateTuition({ students, onCreated, onCancel }) {
     try {
       await api.post('/tuition', {
         student_id: Number(form.student_id),
-        amount,
+        class_id: Number(form.class_id),
+        promo_code: form.promo_code || null,
         due_date: form.due_date,
         note: form.note.trim() || null,
       })
@@ -210,7 +259,7 @@ function CreateTuition({ students, onCreated, onCancel }) {
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Field label="Học viên">
           <select className="input" value={form.student_id} onChange={set('student_id')} required autoFocus>
             <option value="">— Chọn —</option>
@@ -221,24 +270,27 @@ function CreateTuition({ students, onCreated, onCancel }) {
             ))}
           </select>
         </Field>
-        <Field label="Số tiền (₫)" hint={amount >= 1000 ? `= ${money(amount)}` : undefined}>
-          <input
-            className="input"
-            type="number"
-            min="1000"
-            step="1000"
-            value={form.amount}
-            onChange={set('amount')}
-            required
-          />
+        <Field label="Lớp">
+          <select className="input" value={form.class_id} onChange={set('class_id')} required>
+            <option value="">— Chọn —</option>
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.code}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Mã khuyến mãi">
+          <PromoSelect promos={promos} value={form.promo_code} onChange={set('promo_code')} />
         </Field>
         <Field label="Hạn đóng">
           <input className="input" type="date" value={form.due_date} onChange={set('due_date')} required />
         </Field>
         <Field label="Ghi chú">
-          <input className="input" value={form.note} onChange={set('note')} placeholder="Ví dụ: Học phí tháng 11" />
+          <input className="input" value={form.note} onChange={set('note')} placeholder="Ví dụ: Học phí khóa 11" />
         </Field>
       </div>
+      <Quote classId={form.class_id} promoCode={form.promo_code} />
       <ErrorBox message={error} />
       <div className="flex justify-end gap-2">
         <button type="button" className="btn-ghost" onClick={onCancel}>
@@ -253,21 +305,23 @@ function CreateTuition({ students, onCreated, onCancel }) {
   )
 }
 
-// Sửa khoản chưa đóng: số tiền, hạn đóng, ghi chú. Trạng thái do máy chủ tính lại theo hạn đóng mới.
-function EditTuition({ row, studentName, onSaved, onCancel }) {
+// Sửa khoản chưa đóng: hạn đóng, ghi chú, mã khuyến mãi. Số tiền do máy chủ tính lại, không nhập tay.
+function EditTuition({ row, studentName, promos, onSaved, onCancel }) {
   const toast = useToast()
-  const [form, setForm] = useState({ amount: String(row.amount), due_date: row.due_date, note: row.note || '' })
+  const [form, setForm] = useState({ due_date: row.due_date, note: row.note || '', promo_code: row.promo_code || '' })
+  const canDiscount = row.base_amount !== null
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
-  const amount = Number(form.amount)
 
   const submit = async (e) => {
     e.preventDefault()
     setError('')
     setBusy(true)
     try {
-      await api.patch(`/tuition/${row.id}`, { amount, due_date: form.due_date, note: form.note.trim() || null })
+      const changes = { due_date: form.due_date, note: form.note.trim() || null }
+      if (canDiscount && form.promo_code !== (row.promo_code || '')) changes.promo_code = form.promo_code || null
+      await api.patch(`/tuition/${row.id}`, changes)
       toast.success(`Đã cập nhật khoản học phí của ${studentName}.`)
       onSaved()
     } catch (err) {
@@ -290,18 +344,12 @@ function EditTuition({ row, studentName, onSaved, onCancel }) {
           <X className="h-4 w-4" />
         </button>
       </div>
+      <p className="text-sm text-slate-600">
+        Số tiền: <b className="tabular-nums text-slate-900">{money(row.amount)}</b> (tính theo bảng giá, không sửa tay).
+      </p>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Số tiền (₫)" hint={amount >= 1000 ? `= ${money(amount)}` : undefined}>
-          <input
-            className="input"
-            type="number"
-            min="1000"
-            step="1000"
-            value={form.amount}
-            onChange={set('amount')}
-            required
-            autoFocus
-          />
+        <Field label="Mã khuyến mãi" hint={canDiscount ? undefined : 'Khoản cũ chưa có giá gốc'}>
+          <PromoSelect promos={promos} value={form.promo_code} onChange={set('promo_code')} disabled={!canDiscount} />
         </Field>
         <Field label="Hạn đóng">
           <input className="input" type="date" value={form.due_date} onChange={set('due_date')} required />
@@ -330,16 +378,19 @@ function AdminTuition() {
   const [status, setStatus] = useState('')
   const [q, setQ] = useState('')
   const [showForm, setShowForm] = useState(false)
+  const [showPrices, setShowPrices] = useState(false)
   const [busy, setBusy] = useState('') // 'overdue' | 'export' khi đang chạy
   const [busyId, setBusyId] = useState(null) // khoản đang ghi nhận đóng hoặc đang xóa
   const [editing, setEditing] = useState(null) // khoản đang sửa
   const { data, error, loading, reload } = useAsync(async () => {
-    const [rows, students, summary] = await Promise.all([
+    const [rows, students, summary, classes, promos] = await Promise.all([
       api.getAll('/tuition'),
       api.getAll('/students'),
       api.get('/tuition/summary'),
+      api.getAll('/classes'),
+      api.get('/tuition/promos'),
     ])
-    return { rows, students, summary }
+    return { rows, students, summary, classes, promos }
   }, [])
 
   const nameMap = useMemo(() => new Map((data?.students || []).map((s) => [s.id, s.full_name])), [data])
@@ -433,7 +484,7 @@ function AdminTuition() {
 
   if (loading) return <Loading />
   if (error) return <ErrorBox message={error} />
-  const { students, summary } = data
+  const { students, summary, classes, promos } = data
   const counts = summary.count_by_status
   const total = summary.paid + summary.unpaid + summary.overdue
   const rate = total ? summary.paid / total : null
@@ -445,6 +496,10 @@ function AdminTuition() {
         <button className="btn-ghost" onClick={markOverdue} disabled={busy === 'overdue'}>
           {busy === 'overdue' ? <Spinner /> : <CalendarClock className="h-4 w-4" />}
           Đánh dấu quá hạn
+        </button>
+        <button className="btn-ghost" onClick={() => setShowPrices((v) => !v)} aria-expanded={showPrices}>
+          <Tags className="h-4 w-4" />
+          Bảng giá
         </button>
         <button className="btn-ghost" onClick={exportXlsx} disabled={busy === 'export'}>
           {busy === 'export' ? <Spinner /> : <Download className="h-4 w-4" />}
@@ -482,9 +537,13 @@ function AdminTuition() {
         </div>
       )}
 
+      {showPrices && <PriceSettings onChanged={reload} />}
+
       {showForm && (
         <CreateTuition
           students={students}
+          classes={classes}
+          promos={promos}
           onCancel={() => setShowForm(false)}
           onCreated={() => {
             setShowForm(false)
@@ -498,6 +557,7 @@ function AdminTuition() {
           key={editing.id}
           row={editing}
           studentName={nameOf(editing.student_id)}
+          promos={promos}
           onCancel={() => setEditing(null)}
           onSaved={() => {
             setEditing(null)
