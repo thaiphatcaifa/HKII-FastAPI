@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { CalendarClock, CircleCheck, Download, Pencil, Plus, Save, Tags, Trash2, TriangleAlert, Wallet, X } from 'lucide-react'
+import { CalendarClock, CircleCheck, Download, Landmark, Pencil, Plus, Save, Tags, Trash2, TriangleAlert, Wallet, X } from 'lucide-react'
 import { api, download } from '../api'
 import { useAuth } from '../auth'
 import { useConfirm, useToast } from '../components/feedback'
+import BankReconcile from '../components/BankReconcile'
 import PriceSettings from '../components/PriceSettings'
 import StudentPicker, { useStudentChoice } from '../components/StudentPicker'
 import {
@@ -131,6 +132,7 @@ function TuitionList({ rows, nameOf, onPay, onEdit, onDelete, busyId, emptyHint 
               <DueHint row={t} />
             </div>
             {t.note && <p className="mt-1 text-sm text-slate-500">{t.note}</p>}
+            {t.status !== 'paid' && <p className="mt-1 text-sm text-slate-500">Nội dung chuyển khoản: <b>{t.transfer_code}</b></p>}
             {onPay && <RowActions row={t} onPay={onPay} onEdit={onEdit} onDelete={onDelete} busyId={busyId} wide />}
           </li>
         ))}
@@ -167,7 +169,10 @@ function TuitionList({ rows, nameOf, onPay, onEdit, onDelete, busyId, emptyHint 
                 <td className="td">
                   <StatusBadge status={t.status} />
                 </td>
-                <td className="td text-slate-500">{t.note || '—'}</td>
+                <td className="td text-slate-500">
+                  {t.note || '—'}
+                  {t.status !== 'paid' && <div className="text-xs">Nội dung chuyển khoản: <b>{t.transfer_code}</b></div>}
+                </td>
                 {onPay && (
                   <td className="td text-right">
                     <RowActions row={t} onPay={onPay} onEdit={onEdit} onDelete={onDelete} busyId={busyId} />
@@ -379,6 +384,7 @@ function AdminTuition() {
   const [q, setQ] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [showPrices, setShowPrices] = useState(false)
+  const [showBank, setShowBank] = useState(false)
   const [busy, setBusy] = useState('') // 'overdue' | 'export' khi đang chạy
   const [busyId, setBusyId] = useState(null) // khoản đang ghi nhận đóng hoặc đang xóa
   const [editing, setEditing] = useState(null) // khoản đang sửa
@@ -501,6 +507,10 @@ function AdminTuition() {
           <Tags className="h-4 w-4" />
           Bảng giá
         </button>
+        <button className="btn-ghost" onClick={() => setShowBank((v) => !v)} aria-expanded={showBank}>
+          <Landmark className="h-4 w-4" />
+          Đối soát
+        </button>
         <button className="btn-ghost" onClick={exportXlsx} disabled={busy === 'export'}>
           {busy === 'export' ? <Spinner /> : <Download className="h-4 w-4" />}
           Xuất Excel
@@ -538,6 +548,7 @@ function AdminTuition() {
       )}
 
       {showPrices && <PriceSettings onChanged={reload} />}
+      {showBank && <BankReconcile rows={data.rows} nameOf={nameOf} onChanged={reload} />}
 
       {showForm && (
         <CreateTuition

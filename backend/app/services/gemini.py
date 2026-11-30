@@ -221,11 +221,13 @@ def generate_with_fallback(prompt: str, fallback: Callable[[], str], log: loggin
     return fallback(), "rules"
 
 
-async def generate_with_fallback_async(prompt: str, fallback: Callable[[], str], log: logging.Logger) -> tuple[str, str]:
+async def generate_with_fallback_async(
+    prompt: str, fallback: Callable[[], str], log: logging.Logger, generation_config: dict | None = None
+) -> tuple[str, str]:
     """Bản async của generate_with_fallback, cùng quy tắc dự phòng."""
     if settings.gemini_api_key:
         try:
-            text = await generate_text_async(prompt)
+            text = await generate_text_async(prompt, generation_config=generation_config)
             if text:
                 return text, "gemini"
         except GEMINI_ERRORS as exc:

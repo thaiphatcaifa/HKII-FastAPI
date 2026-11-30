@@ -42,6 +42,10 @@ DEMO_PRICES = {
 DEMO_PROMOS = (("KHAIGIANG10", 10, "Ưu đãi khai giảng"), ("SUKIEN20", 20, "Ưu đãi sự kiện"))
 
 
+# Địa chỉ mẫu thuộc miền .example (không gửi được đi đâu)
+DEMO_EMAILS = {"gv.lan": "gv.lan@educenter.example", "gv.minh": "gv.minh@educenter.example"}
+
+
 def ensure_reference_data(db: Session) -> None:
     """Nạp bảng giá và mã khuyến mãi mẫu khi hai bảng còn trống (kể cả CSDL đã có dữ liệu từ trước)."""
     if db.scalar(select(CoursePrice.class_id).limit(1)) is None:
@@ -50,6 +54,8 @@ def ensure_reference_data(db: Session) -> None:
             db.add(CoursePrice(class_id=classroom.id, unit_price=unit, sessions=sessions, materials_fee=materials))
     if db.scalar(select(PromoCode.id).limit(1)) is None:
         db.add_all([PromoCode(code=c, percent=p, description=d) for c, p, d in DEMO_PROMOS])
+    for user in db.scalars(select(User).where(User.username.in_(list(DEMO_EMAILS)), User.email.is_(None))):
+        user.email = DEMO_EMAILS[user.username]
     db.commit()
 
 

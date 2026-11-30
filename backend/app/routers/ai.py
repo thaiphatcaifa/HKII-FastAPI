@@ -34,7 +34,7 @@ from app.schemas import (
     ReviewUpdateIn,
     RiskOut,
 )
-from app.services import gemini, insights, insights_ai
+from app.services import advice_rules, gemini, insights, insights_ai
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 staff = require_roles(Role.admin, Role.teacher)
@@ -111,14 +111,15 @@ def class_risk(
     return [_to_risk(i) for i in items]
 
 
-def _prepare_advice(db: Session, user: User, data: AdviceIn) -> insights.StudentInsight:
+def _prepare_advice(db: Session, user: User, data: AdviceIn) -> tuple[insights.StudentInsight, list]:
     """Phần truy vấn đồng bộ trước khi gọi AI. Đóng session để trả kết nối về pool trong lúc chờ Gemini."""
     item = _insight_for(db, user, data.class_id, data.student_id)
     if not item.factors:
         raise BadRequestError("Học viên chưa có dấu hiệu rủi ro nên không cần gợi ý hành động.")
     _check_quota(db, user)
+    matches = advice_rules.matches_for(db, data.class_id, item)
     db.close()
-    return item
+    return item, matches
 
 
 @router.post("/risk/advice", response_model=AdviceOut, status_code=201)
@@ -128,8 +129,8 @@ async def risk_advice(data: AdviceIn, db: Session = Depends(get_db), user: User 
     Ví dụ `async def`: chờ Gemini bằng httpx.AsyncClient nên event loop vẫn phục vụ request khác. SQLAlchemy ở đây
     là đồng bộ, nên mọi truy vấn trong hàm này phải đi qua `run_in_threadpool` để không chặn event loop.
     """
-    item = await run_in_threadpool(_prepare_advice, db, user, data)
-    content, provider = await insights_ai.generate_advice(item)
+    item, matches = await run_in_threadpool(_prepare_advice, db, user, data)
+    content, provider = await insights_ai.generate_advice(item, matches)
     note = await run_in_threadpool(
         crud.ai_notes.create_note,
         db,
@@ -141,7 +142,7 @@ async def risk_advice(data: AdviceIn, db: Session = Depends(get_db), user: User 
         provider=provider,
     )
     logger.info("%s xin gợi ý hành động (%s) cho học viên id=%d", user.username, provider, data.student_id)
-    return note
+    return AdviceOut.model_validate(note).model_copy(update={"sources": [m.basis for m in matches]})
 
 
 # ---------- Nhận xét học viên ----------

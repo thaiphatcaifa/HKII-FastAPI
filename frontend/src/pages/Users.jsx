@@ -19,7 +19,7 @@ import {
   useAsync,
 } from '../components/ui'
 
-const EMPTY = { username: '', full_name: '', password: '', role: 'student' }
+const EMPTY = { username: '', full_name: '', password: '', role: 'student', email: '' }
 const ROLE_TONE = { admin: 'brand', teacher: 'blue', student: 'green', parent: 'amber' }
 
 const CloseButton = ({ onClick }) => (
@@ -47,7 +47,12 @@ function CreateUser({ onCreated, onCancel }) {
     setError('')
     setBusy(true)
     try {
-      await api.post('/users', { ...form, username: form.username.trim(), full_name: form.full_name.trim() })
+      await api.post('/users', {
+        ...form,
+        username: form.username.trim(),
+        full_name: form.full_name.trim(),
+        email: form.email.trim() || null,
+      })
       toast.success(`Đã tạo tài khoản ${form.username.trim()}.`)
       onCreated()
     } catch (err) {
@@ -99,6 +104,9 @@ function CreateUser({ onCreated, onCancel }) {
               </option>
             ))}
           </select>
+        </Field>
+        <Field label="Email (giáo viên nhận nhắc việc)">
+          <input className="input" type="email" value={form.email} onChange={set('email')} />
         </Field>
       </div>
       <ErrorBox message={error} />
@@ -224,7 +232,7 @@ function ImportCard({ onDone, onCancel }) {
 
 // ---------- Sửa thông tin / đặt lại mật khẩu (API: PATCH /users/{id}) ----------
 function EditPanel({ u, isSelf, act }) {
-  const [form, setForm] = useState({ full_name: u.full_name, role: u.role, password: '' })
+  const [form, setForm] = useState({ full_name: u.full_name, role: u.role, password: '', email: u.email || '' })
   const [note, setNote] = useState('')
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
@@ -234,6 +242,7 @@ function EditPanel({ u, isSelf, act }) {
     if (form.full_name.trim() !== u.full_name) body.full_name = form.full_name.trim()
     if (form.role !== u.role) body.role = form.role
     if (form.password) body.password = form.password
+    if (form.email.trim() && form.email.trim() !== (u.email || '')) body.email = form.email.trim()
     if (Object.keys(body).length === 0) {
       setNote('Chưa có thay đổi nào.')
       return
@@ -247,6 +256,9 @@ function EditPanel({ u, isSelf, act }) {
       <div className="text-sm font-semibold text-slate-700">Sửa thông tin</div>
       <Field label="Họ tên">
         <input className="input" value={form.full_name} onChange={set('full_name')} required />
+      </Field>
+      <Field label="Email">
+        <input className="input" type="email" value={form.email} onChange={set('email')} />
       </Field>
       <Field label="Vai trò" hint={isSelf ? 'Bạn không thể đổi vai trò của chính mình.' : undefined}>
         <select className="input" value={form.role} onChange={set('role')} disabled={isSelf}>

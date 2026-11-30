@@ -11,20 +11,24 @@ from app.errors import BadRequestError, ConflictError, ForbiddenError, NotFoundE
 from app.models import Role, TuitionStatus, User
 from app.params import IdPath
 from app.pagination import Page, page_params, set_total
+from app.clock import today_vn
 from app.schemas import (
+    BankNoticeIn,
+    BankNoticeOut,
     CoursePriceIn,
     CoursePriceOut,
     PromoActiveIn,
     PromoIn,
     PromoOut,
     QuoteOut,
+    ReconcileOut,
     TuitionCreate,
     TuitionOut,
     TuitionSummary,
     TuitionUpdate,
 )
 from app.services import pricing
-from app.services.tuition_jobs import refresh_overdue
+from app.services.tuition_jobs import reconcile, refresh_overdue
 
 router = APIRouter(prefix="/tuition", tags=["tuition"])
 admin_only = require_roles(Role.admin)
@@ -123,6 +127,26 @@ def update_promo(promo_id: IdPath, data: PromoActiveIn, db: Session = Depends(ge
 def quote(class_id: int, promo_code: str | None = None, db: Session = Depends(get_db), _: User = Depends(admin_only)):
     """Xem trước số tiền trước khi tạo khoản."""
     return _quote(db, class_id, promo_code)
+
+
+# ---------- Đối soát chuyển khoản (mô phỏng dịch vụ trung gian) ----------
+@router.post("/bank-notices", response_model=BankNoticeOut, status_code=201)
+def add_bank_notice(data: BankNoticeIn, db: Session = Depends(get_db), admin: User = Depends(admin_only)):
+    """Mô phỏng ngân hàng báo tiền về. Việc đối soát chạy lúc 08:30 hằng ngày hoặc khi bấm quét ngay."""
+    notice = crud.tuition.add_notice(db, amount=data.amount, content=data.content)
+    logger.info("Admin %s nhập thông báo tiền về id=%d", admin.username, notice.id)
+    return notice
+
+
+@router.get("/bank-notices", response_model=list[BankNoticeOut])
+def list_bank_notices(db: Session = Depends(get_db), _: User = Depends(admin_only)):
+    return crud.tuition.recent_notices(db)
+
+
+@router.post("/reconcile", response_model=ReconcileOut)
+def reconcile_now(db: Session = Depends(get_db), _: User = Depends(admin_only)):
+    """Quét ngay: đối soát thông báo tiền về rồi đánh dấu quá hạn (giống việc 08:30)."""
+    return reconcile(db, today_vn())
 
 
 @router.post("", response_model=TuitionOut, status_code=201)

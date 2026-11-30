@@ -18,10 +18,14 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
 class UserOut(ORM):
     id: int
     username: str
     full_name: str
+    email: str | None = None
     role: Role
     is_active: bool
 
@@ -53,6 +57,7 @@ class UserCreate(BaseModel):
     full_name: str = Field(min_length=1, max_length=120)
     password: str = Field(min_length=8, max_length=128)
     role: Role
+    email: str | None = Field(default=None, max_length=254, pattern=EMAIL_PATTERN)
 
 
 class UserUpdate(BaseModel):
@@ -60,6 +65,7 @@ class UserUpdate(BaseModel):
     role: Role | None = None
     is_active: bool | None = None
     password: str | None = Field(default=None, min_length=8, max_length=128)
+    email: str | None = Field(default=None, max_length=254, pattern=EMAIL_PATTERN)
 
 
 class ChildLinkIn(BaseModel):
@@ -213,6 +219,34 @@ class TuitionOut(ORM):
     status: TuitionStatus
     paid_at: dt.datetime | None
     note: str | None
+    transfer_code: str
+
+
+class BankNoticeIn(BaseModel):
+    """Mô phỏng thông báo "tiền về" mà dịch vụ trung gian đẩy sang."""
+
+    model_config = ConfigDict(
+        str_strip_whitespace=True, json_schema_extra={"examples": [{"amount": 3800000, "content": "HP1 hoc phi"}]}
+    )
+
+    amount: float = Field(gt=0)
+    content: str = Field(min_length=1, max_length=200)
+
+
+class BankNoticeOut(ORM):
+    id: int
+    amount: float
+    content: str
+    received_at: dt.datetime
+    processed_at: dt.datetime | None
+    result: str | None
+    tuition_id: int | None
+
+
+class ReconcileOut(BaseModel):
+    processed: int
+    paid: int
+    overdue: int
 
 
 class CoursePriceIn(BaseModel):
@@ -377,6 +411,7 @@ class AdviceOut(ORM):
     content: str
     provider: str
     created_at: dt.datetime
+    sources: list[str] = Field(default_factory=list)  # căn cứ theo bảng quy tắc nội bộ
 
 
 class ReviewCreateIn(BaseModel):
@@ -421,6 +456,32 @@ class AiStatusOut(BaseModel):
     state: Literal["ok", "overloaded", "down", "cost", "unknown"]
     label: str
     checked_at: dt.datetime | None
+
+
+# ---------- Email nhắc việc cho giáo viên ----------
+class DigestRunOut(BaseModel):
+    session_date: dt.date
+    classes: int  # số lớp có lịch ngày đó
+    sent: int
+    simulated: int
+    no_email: int
+    failed: int
+    skipped: int  # đã có email cho ngày này rồi
+    no_concern: int  # không có học viên cần chú ý nên không gửi
+
+
+class EmailOut(BaseModel):
+    id: int
+    class_id: int
+    class_code: str
+    teacher_name: str | None
+    to_email: str | None
+    session_date: dt.date
+    subject: str
+    body: str
+    status: str
+    error: str | None
+    created_at: dt.datetime
 
 
 # ---------- Nhập người dùng từ CSV ----------

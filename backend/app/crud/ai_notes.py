@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.crud.common import paginate
-from app.models import AiNote, AiNoteKind, AiNoteStatus, utcnow
+from app.models import AiNote, AiNoteKind, AiNoteStatus, Attendance, utcnow
 
 
 def get_note(db: Session, note_id: int, kind: AiNoteKind | None = None) -> AiNote | None:
@@ -29,6 +29,21 @@ def count_since(db: Session, author_id: int, since: dt.datetime) -> int:
         )
         or 0
     )
+
+
+def class_session_dates(db: Session, class_id: int) -> list[dt.date]:
+    """Các ngày đã điểm danh của lớp (cũ -> mới): dùng để đánh số thứ tự buổi học."""
+    query = select(Attendance.date).where(Attendance.class_id == class_id).distinct().order_by(Attendance.date)
+    return list(db.scalars(query).all())
+
+
+def student_attendance(db: Session, class_id: int, student_id: int):
+    query = (
+        select(Attendance.date, Attendance.status)
+        .where(Attendance.class_id == class_id, Attendance.student_id == student_id)
+        .order_by(Attendance.date)
+    )
+    return [(row.date, row.status) for row in db.execute(query)]
 
 
 def create_note(

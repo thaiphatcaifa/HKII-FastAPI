@@ -31,6 +31,14 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SLOW_REQUEST_MS: ${SLOW_REQUEST_MS:-500}
+      # Việc chạy theo giờ Việt Nam và email (bỏ trống SMTP_HOST thì chỉ mô phỏng)
+      DIGEST_TIME: ${DIGEST_TIME:-07:00}
+      RECONCILE_TIME: ${RECONCILE_TIME:-08:30}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@educenter.example}
     depends_on:
       db:
         condition: service_healthy

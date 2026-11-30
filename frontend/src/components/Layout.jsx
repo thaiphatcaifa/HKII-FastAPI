@@ -9,6 +9,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   School,
   Sparkles,
@@ -28,18 +29,19 @@ const COACH = ['/coach', 'AI Coach', Bot]
 const ATT = ['/attendance', 'Chuyên cần', CalendarCheck]
 const GRADES = ['/grades', 'Điểm số', GraduationCap]
 const ACCOUNT = ['/account', 'Tài khoản', KeyRound]
+const EMAILS = ['/notifications', 'Email nhắc việc', Mail]
 
 // Mỗi vai trò một danh sách nhóm: [tên nhóm (null: không có tiêu đề), các mục]
 const NAV = {
   admin: [
     [null, [HOME]],
-    ['Quản lý', [CLASSES, USERS, TUITION]],
+    ['Quản lý', [CLASSES, USERS, TUITION, EMAILS]],
     ['Học tập', [COACH]],
     ['Cá nhân', [ACCOUNT]],
   ],
   teacher: [
     [null, [HOME]],
-    ['Giảng dạy', [CLASSES, COACH]],
+    ['Giảng dạy', [CLASSES, COACH, EMAILS]],
     ['Cá nhân', [ACCOUNT]],
   ],
   student: [

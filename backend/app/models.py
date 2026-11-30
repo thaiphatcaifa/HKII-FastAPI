@@ -79,6 +79,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     full_name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str | None] = mapped_column(String(254))  # để gửi email nhắc việc cho giáo viên
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[Role] = mapped_column(_enum(Role))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -161,6 +162,43 @@ class TuitionRecord(Base):
     paid_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     note: Mapped[str | None] = mapped_column(String(300))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    @property
+    def transfer_code(self) -> str:
+        """Nội dung chuyển khoản để đối soát tự động."""
+        return f"HP{self.id}"
+
+
+class PaymentNotice(Base):
+    """Thông báo tiền về từ ngân hàng. Bản demo do admin nhập để mô phỏng dịch vụ trung gian."""
+
+    __tablename__ = "payment_notices"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    content: Mapped[str] = mapped_column(String(200))  # nội dung chuyển khoản
+    received_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    processed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    result: Mapped[str | None] = mapped_column(String(32))  # matched | wrong_amount | not_found | already_paid
+    tuition_id: Mapped[int | None] = mapped_column(ForeignKey("tuition_records.id", ondelete="SET NULL"))
+
+
+class EmailOutbox(Base):
+    """Email gợi ý hành động đã soạn cho giáo viên (mỗi lớp mỗi ngày dạy nhiều nhất một email)."""
+
+    __tablename__ = "email_outbox"
+    __table_args__ = (UniqueConstraint("class_id", "session_date", name="uq_digest_class_day"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    class_id: Mapped[int] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"), index=True)
+    teacher_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    to_email: Mapped[str | None] = mapped_column(String(254))
+    session_date: Mapped[dt.date] = mapped_column(Date)
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16))  # sent | simulated | no_email | failed
+    error: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
 class CoursePrice(Base):

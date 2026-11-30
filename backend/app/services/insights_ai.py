@@ -118,6 +118,14 @@ _GENERAL_ACTIONS = (
 )
 
 
+def advice_from_rules(i: StudentInsight, matches: list) -> str:
+    """Ba dòng gợi ý lấy từ bảng quy tắc nội bộ; thiếu thì bù bằng câu chung."""
+    actions = [m.text for m in matches] + [a for a in _GENERAL_ACTIONS]
+    if not matches:
+        return advice_fallback(i)
+    return "\n".join(f"- {a}" for a in actions[:3])
+
+
 def advice_fallback(i: StudentInsight) -> str:
     actions: list[str] = []
     for factor in sorted(i.factors, key=lambda f: -f.points):
@@ -129,10 +137,16 @@ def advice_fallback(i: StudentInsight) -> str:
     return "\n".join(f"- {a}" for a in [*actions, *_GENERAL_ACTIONS][:3])
 
 
-async def generate_advice(i: StudentInsight) -> tuple[str, str]:
+async def generate_advice(i: StudentInsight, matches: list | None = None) -> tuple[str, str]:
+    """AI chỉ chọn và diễn đạt lại từ quy tắc đã truy xuất; không dùng được AI thì lấy thẳng quy tắc."""
     prompt = _ADVICE_PROMPT.format(
         level=LEVEL_TEXT.get(i.level, i.level),
         facts=facts_text(i),
         reasons="\n".join(f"- {f.text}" for f in i.factors) or "- (không có)",
     )
-    return await generate_with_fallback_async(prompt, lambda: advice_fallback(i), logger)
+    if matches:
+        prompt += "\n\nHướng dẫn nội bộ của trung tâm (chỉ chọn và diễn đạt lại từ đây, không thêm việc mới):\n"
+        prompt += "\n".join(f"- {m.text}" for m in matches)
+    return await generate_with_fallback_async(
+        prompt, lambda: advice_from_rules(i, matches or []), logger, {"temperature": 0.2}
+    )

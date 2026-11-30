@@ -293,7 +293,7 @@ def test_gemini_prompt_has_no_personal_data(client, admin, teacher, monkeypatch)
         prompts.append(prompt)
         return "Em học chăm chỉ, hãy giữ vững phong độ nhé."
 
-    async def fake_generate_async(prompt, timeout=30):  # gợi ý hành động đi theo nhánh async
+    async def fake_generate_async(prompt, timeout=30, generation_config=None):  # gợi ý hành động đi theo nhánh async
         return fake_generate(prompt, timeout)
 
     monkeypatch.setattr(settings, "gemini_api_key", "khoa-gia")
@@ -325,7 +325,7 @@ def test_gemini_error_falls_back_to_rules(client, admin, teacher, monkeypatch):
     r = client.post("/ai/reviews", json=body, headers=teacher)
     assert r.status_code == 201 and r.json()["provider"] == "rules"
 
-    async def empty_async(prompt, timeout=30):  # Gemini trả rỗng (gợi ý hành động đi theo nhánh async)
+    async def empty_async(prompt, timeout=30, generation_config=None):  # Gemini trả rỗng (gợi ý hành động đi theo nhánh async)
         return ""
 
     monkeypatch.setattr(gemini, "generate_text_async", empty_async)
@@ -374,7 +374,7 @@ def test_advice_falls_back_when_async_gemini_fails(client, admin, teacher, monke
 def test_advice_releases_db_connection_while_waiting_for_gemini(client, admin, teacher, monkeypatch):
     in_use = []
 
-    async def fake_generate_async(prompt, timeout=30):
+    async def fake_generate_async(prompt, timeout=30, generation_config=None):
         in_use.append(engine.pool.checkedout())
         return "- Gọi phụ huynh"
 
@@ -416,7 +416,7 @@ def test_advice_does_not_block_event_loop(client, admin, teacher, monkeypatch):
     async def run():
         health_served = asyncio.Event()
 
-        async def fake_generate_async(prompt, timeout=30):
+        async def fake_generate_async(prompt, timeout=30, generation_config=None):
             await asyncio.wait_for(health_served.wait(), timeout=10)
             return "- Gọi phụ huynh"
 

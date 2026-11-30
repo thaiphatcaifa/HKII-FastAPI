@@ -38,6 +38,19 @@ class Settings(BaseSettings):
     auto_overdue_enabled: bool = True
     overdue_refresh_seconds: int = 3600
 
+    # Việc chạy theo giờ Việt Nam trong tiến trình API
+    scheduler_enabled: bool = True
+    reconcile_time: str = "08:30"  # đối soát học phí
+    digest_time: str = "07:00"  # email gợi ý hành động cho giáo viên
+
+    # Gửi email thật khi có SMTP_HOST; bỏ trống thì chỉ ghi vào hộp thư đi (mô phỏng)
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str = "no-reply@educenter.example"
+    smtp_starttls: bool = True
+
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
 
     seed_on_start: bool = False

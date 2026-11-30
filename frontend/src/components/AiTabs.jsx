@@ -235,6 +235,11 @@ export function RiskTab({ classId }) {
                             <ProviderBadge provider={advice[r.student_id].provider} />
                           </div>
                           <p className="whitespace-pre-line text-sm text-slate-700">{advice[r.student_id].content}</p>
+                          {advice[r.student_id].sources?.length > 0 && (
+                            <p className="mt-1.5 text-xs text-slate-500">
+                              Căn cứ theo quy tắc nội bộ: {advice[r.student_id].sources.join('; ')}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </td>

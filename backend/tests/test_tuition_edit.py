@@ -1,6 +1,9 @@
 """Sửa, xóa khoản học phí (PATCH, DELETE /tuition/{id}): chỉ admin, chỉ khoản chưa đóng."""
+import asyncio
 import datetime as dt
 
+from app.clock import VIETNAM
+from app.services import scheduler
 from tests.conftest import user_id
 
 A1_PRICE = 150_000 * 24 + 200_000  # giá niêm yết mẫu của IELTS-A1
@@ -115,6 +118,47 @@ def test_pricing_is_admin_only(client, teacher, student, parent):
         assert client.get("/tuition/prices", headers=headers).status_code == 403
         assert client.get("/tuition/promos", headers=headers).status_code == 403
         assert client.get("/tuition/quote?class_id=1", headers=headers).status_code == 403
+
+
+def test_bank_notice_reconciliation(client, admin, parent):
+    rec = _new_record(client, admin)
+    assert rec["transfer_code"] == f"HP{rec['id']}"
+    notices = [
+        {"amount": rec["amount"], "content": f"hp {rec['id']} dong hoc phi"},  # đúng
+        {"amount": 1000, "content": rec["transfer_code"]},  # đã đóng ở dòng trên
+        {"amount": 1000, "content": "HP999999"},
+        {"amount": 1000, "content": "chuyen khoan khong ma"},
+    ]
+    for body in notices:
+        assert client.post("/tuition/bank-notices", json=body, headers=admin).status_code == 201
+    before = next(r for r in client.get("/tuition?limit=200", headers=admin).json() if r["id"] == rec["id"])
+    assert before["status"] == "unpaid"  # chỉ đổi khi đến giờ quét hoặc bấm quét
+    done = client.post("/tuition/reconcile", headers=admin).json()
+    assert done["processed"] == 4 and done["paid"] == 1
+    after = next(r for r in client.get("/tuition?limit=200", headers=admin).json() if r["id"] == rec["id"])
+    assert after["status"] == "paid"
+    results = {n["content"]: n["result"] for n in client.get("/tuition/bank-notices", headers=admin).json()}
+    assert results[rec["transfer_code"]] == "already_paid"
+    assert results["HP999999"] == "not_found" and results["chuyen khoan khong ma"] == "not_found"
+    assert client.post("/tuition/reconcile", headers=admin).json()["processed"] == 0
+    assert client.post("/tuition/reconcile", headers=parent).status_code == 403
+
+
+def test_wrong_amount_is_not_marked_paid(client, admin):
+    rec = _new_record(client, admin)
+    client.post("/tuition/bank-notices", json={"amount": rec["amount"] - 1, "content": rec["transfer_code"]}, headers=admin)
+    assert client.post("/tuition/reconcile", headers=admin).json()["paid"] == 0
+    assert client.get("/tuition/bank-notices", headers=admin).json()[0]["result"] == "wrong_amount"
+
+
+def test_scheduler_runs_each_job_once_per_day_in_window():
+    ran = []
+    job = scheduler.Job("thử", dt.time(8, 30), ran.append)
+    at = lambda h, m, day=1: dt.datetime(2026, 12, day, h, m, tzinfo=VIETNAM)
+    for moment in (at(8, 29), at(8, 30), at(8, 45), at(9, 31), at(8, 30, 2)):
+        asyncio.run(scheduler.run_due([job], moment))
+    assert ran == [dt.date(2026, 12, 1), dt.date(2026, 12, 2)]
+    assert VIETNAM.utcoffset(dt.datetime(2026, 7, 1)) == dt.timedelta(hours=7)
 
 
 def test_tuition_edit_requires_admin(client, admin, teacher, student, parent):

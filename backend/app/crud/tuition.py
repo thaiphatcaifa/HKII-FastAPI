@@ -5,7 +5,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.crud.common import paginate
-from app.models import Classroom, CoursePrice, PromoCode, TuitionRecord, TuitionStatus, utcnow
+from app.models import Classroom, CoursePrice, PaymentNotice, PromoCode, TuitionRecord, TuitionStatus, utcnow
 
 
 def create_record(
@@ -96,6 +96,31 @@ def mark_overdue(db: Session, today: dt.date) -> int:
     )
     db.commit()
     return result.rowcount
+
+
+# ---------- Thông báo tiền về ----------
+def add_notice(db: Session, *, amount, content: str) -> PaymentNotice:
+    notice = PaymentNotice(amount=Decimal(str(amount)), content=content)
+    db.add(notice)
+    db.commit()
+    return notice
+
+
+def pending_notices(db: Session) -> list[PaymentNotice]:
+    query = select(PaymentNotice).where(PaymentNotice.processed_at.is_(None))
+    return list(db.scalars(query.order_by(PaymentNotice.received_at, PaymentNotice.id)).all())
+
+
+def recent_notices(db: Session, limit: int = 50) -> list[PaymentNotice]:
+    query = select(PaymentNotice).order_by(PaymentNotice.received_at.desc(), PaymentNotice.id.desc())
+    return list(db.scalars(query.limit(limit)).all())
+
+
+def close_notice(db: Session, notice: PaymentNotice, result: str, tuition_id: int | None) -> None:
+    notice.processed_at = utcnow()
+    notice.result = result
+    notice.tuition_id = tuition_id
+    db.commit()
 
 
 # ---------- Bảng giá và mã khuyến mãi ----------

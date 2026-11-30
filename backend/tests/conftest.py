@@ -30,6 +30,7 @@ os.environ["SEED_ON_START"] = "false"
 os.environ["SEED_PASSWORD"] = "Hkii@12345"  # không phụ thuộc .env của máy đang chạy test
 os.environ["SECRET_KEY"] = "test-secret"
 os.environ["AUTO_OVERDUE_ENABLED"] = "false"  # test học phí tự bật lại khi cần
+os.environ["SCHEDULER_ENABLED"] = "false"  # test việc chạy theo giờ gọi hàm trực tiếp
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
