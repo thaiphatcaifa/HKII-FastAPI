@@ -88,6 +88,7 @@ Band tổng của các lượt Task 2 được lưu để vẽ **biểu đồ ti
 
 - **Đề và tiêu chí** nằm ở `backend/app/data/writing_task2.json`. Muốn dùng đề, tiêu chí riêng thì tạo
   `writing_task2.local.json` cạnh đó (git bỏ qua), các mục trong file này ghi đè bản công khai; rồi build lại image.
+  Tắt bản ghi đè mà không cần xóa file: đặt `WRITING_LOCAL_OVERRIDE=false` trong `.env`.
 - **Có `GEMINI_API_KEY`:** Gemini trả JSON (`responseMimeType: application/json`), backend kiểm tra lại bằng Pydantic: đủ 4 tiêu chí,
   band đưa về khoảng 4-9, band tổng do hệ thống tự tính, **loại trích dẫn "bịa"** (đoạn không có trong bài). Lời nhắc đặt đề và bài giữa
   dòng phân cách ngẫu nhiên và dặn bỏ qua mệnh lệnh nằm trong bài.

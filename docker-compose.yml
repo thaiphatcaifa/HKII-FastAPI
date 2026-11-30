@@ -26,6 +26,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-30}
+      # false: bỏ qua app/data/writing_task2.local.json, dùng đề và tiêu chí công khai
+      WRITING_LOCAL_OVERRIDE: ${WRITING_LOCAL_OVERRIDE:-true}
       SEED_ON_START: ${SEED_ON_START:-true}
       SEED_PASSWORD: ${SEED_PASSWORD:-Hkii@12345}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
