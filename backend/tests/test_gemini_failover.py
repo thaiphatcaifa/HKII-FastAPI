@@ -217,3 +217,30 @@ def test_empty_lists_count_as_not_configured(monkeypatch, keys, models):
         gemini.generate_text("hi")
     assert gemini.generate_with_fallback("hi", lambda: "dự phòng", logging.getLogger("test")) == ("dự phòng", "rules")
     assert calls == []
+
+
+def test_status_labels_follow_last_call(monkeypatch):
+    gemini.reset_status()
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    assert gemini.current_status()["state"] == "down"  # khong co khoa
+    configure(monkeypatch, "khoa-gia", "gemini-test")
+    assert gemini.current_status()["state"] == "unknown"
+
+    def reply(status):
+        def fake_post(url, **kwargs):
+            body = OK if status == 200 else {}
+            return httpx.Response(status, json=body, request=httpx.Request("POST", url))
+
+        monkeypatch.setattr(gemini.httpx, "post", fake_post)
+        try:
+            gemini.generate_text("hi")
+        except httpx.HTTPError:
+            pass
+        return gemini.current_status()["state"]
+
+    assert reply(200) == "ok"
+    assert reply(429) == "cost"
+    assert reply(503) == "overloaded"
+    assert reply(403) == "down"
+    assert gemini.classify(httpx.ReadTimeout("cham")) == "overloaded"
+    gemini.reset_status()

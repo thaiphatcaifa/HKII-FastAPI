@@ -27,13 +27,14 @@ from app.params import IdPath
 from app.schemas import (
     AdviceIn,
     AdviceOut,
+    AiStatusOut,
     ReviewCreateIn,
     ReviewManualIn,
     ReviewOut,
     ReviewUpdateIn,
     RiskOut,
 )
-from app.services import insights, insights_ai
+from app.services import gemini, insights, insights_ai
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 staff = require_roles(Role.admin, Role.teacher)
@@ -85,6 +86,12 @@ def _review_for_staff(db: Session, user: User, note_id: int) -> AiNote:
         raise NotFoundError("Không tìm thấy nhận xét.")
     ensure_can_manage_class(user, get_class_or_404(db, note.class_id))
     return note
+
+
+@router.get("/status", response_model=AiStatusOut)
+def ai_status(_: User = Depends(current_user)):
+    """Trạng thái dịch vụ AI theo lần gọi gần nhất: Tốt, Quá tải, Không hoạt động, Cần kiểm tra chi phí."""
+    return gemini.current_status()
 
 
 # ---------- Cảnh báo rủi ro ----------

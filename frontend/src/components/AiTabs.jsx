@@ -47,6 +47,19 @@ const LEVEL = {
   low: { label: 'Ổn định', tone: 'green', bar: 'green' },
 }
 
+const STATE_TONE = { ok: 'green', overloaded: 'amber', down: 'red', cost: 'amber', unknown: 'gray' }
+
+// Nhãn trạng thái dịch vụ AI (GET /ai/status); đổi refresh để hỏi lại sau mỗi lần gọi AI
+export function AiStatusBadge({ refresh = 0 }) {
+  const { data } = useAsync(() => api.get('/ai/status'), [refresh])
+  if (!data) return null
+  return (
+    <span title={data.checked_at ? `Kiểm tra lúc ${new Date(data.checked_at).toLocaleTimeString('vi-VN')}` : undefined}>
+      <Badge tone={STATE_TONE[data.state]}>Dịch vụ AI: {data.label}</Badge>
+    </span>
+  )
+}
+
 const NameCell = ({ name }) => (
   <div className="flex items-center gap-3">
     <Avatar name={name} size="sm" />
@@ -72,6 +85,7 @@ export function RiskTab({ classId }) {
   const risk = useAsync(() => api.get(`/ai/risk?class_id=${classId}`), [classId])
   const [advice, setAdvice] = useState({}) // student_id -> { content, provider }
   const [busyId, setBusyId] = useState(null)
+  const [asked, setAsked] = useState(0) // để hỏi lại trạng thái AI sau mỗi lần xin gợi ý
   const [filter, setFilter] = useState('all') // all | high | medium | low
 
   const ask = async (studentId) => {
@@ -83,6 +97,7 @@ export function RiskTab({ classId }) {
       toast.error(err.message)
     } finally {
       setBusyId(null)
+      setAsked((n) => n + 1)
     }
   }
 
@@ -130,6 +145,7 @@ export function RiskTab({ classId }) {
           </span>
         </p>
         <div className="flex items-center gap-2">
+          <AiStatusBadge refresh={asked} />
           {filter !== 'all' && (
             <button className="btn-ghost btn-sm" onClick={() => setFilter('all')}>
               <X className="h-4 w-4" />
@@ -359,9 +375,12 @@ export function ReviewsTab({ classId, students }) {
           </div>
         )}
       </form>
-      <p className="text-xs text-slate-500">
-        Bản nháp chỉ giáo viên phụ trách lớp và quản trị viên xem được. Học viên và phụ huynh chỉ đọc được sau khi bấm <b>Công bố</b>.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-slate-500">
+          Bản nháp chỉ giáo viên phụ trách lớp và quản trị viên xem được. Học viên và phụ huynh chỉ đọc được sau khi bấm <b>Công bố</b>.
+        </p>
+        <AiStatusBadge refresh={busy ? 1 : 0} />
+      </div>
       <ErrorBox message={reviews.error} />
 
       {reviews.loading ? (

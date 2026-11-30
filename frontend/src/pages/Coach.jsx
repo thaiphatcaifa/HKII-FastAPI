@@ -18,6 +18,7 @@ import {
   WandSparkles,
 } from 'lucide-react'
 import { api } from '../api'
+import { AiStatusBadge } from '../components/AiTabs'
 import { useToast } from '../components/feedback'
 import Hero from '../components/Hero'
 import {
@@ -399,7 +400,8 @@ export default function Coach() {
           thoại, địa chỉ) vào bài.
         </p>
         <ErrorBox message={error} />
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <AiStatusBadge refresh={result?.id ?? 0} />
           <button className="btn-primary" disabled={busy || tooShort}>
             {busy ? <Spinner /> : <Sparkles className="h-4 w-4" />}
             {busy ? 'Đang chấm…' : 'Chấm bài'}
