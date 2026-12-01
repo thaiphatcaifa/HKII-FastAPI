@@ -1,0 +1,11 @@
+digraph G { graph[dpi=200,fontname="Times-Roman",nodesep=0.4,ranksep=0.35]; node[fontname="Times-Roman",fontsize=11]; edge[fontname="Times-Roman",fontsize=10];
+st[label="Start: 07:00 (Vietnam time)\nor Scan and send now",shape=ellipse];
+sel[label="Select classes whose timetable includes\nyesterday and that have a teacher",shape=box];
+loop[label="Next class?",shape=diamond];
+dup[label="Outbox already has\nthis class and day?",shape=diamond]; skip[label="Skip (no duplicate)",shape=box];
+risk[label="Assess students with the risk rules",shape=box]; any[label="Anyone needs attention?",shape=diamond];
+rules[label="Session type from lesson number:\norientation, regular, review, mid-term, final;\nretrieve matching internal rules (top 3)",shape=box];
+smtp[label="SMTP configured and\nteacher has an email?",shape=diamond]; send[label="Send email, status sent\n(failed if SMTP errors)",shape=box]; sim[label="Record only:\nstatus simulated or no_email",shape=box];
+save[label="Save one email_outbox entry\n(class, lesson day)",shape=box]; en[label="End",shape=ellipse];
+st->sel->loop; loop->en[label="No"]; loop->dup[label="Yes"]; dup->skip[label="Yes"]; skip->loop; dup->risk[label="No"]; risk->any; any->loop[label="No"]; any->rules[label="Yes"]; rules->smtp; smtp->send[label="Yes"]; smtp->sim[label="No"]; send->save; sim->save; save->loop;
+}

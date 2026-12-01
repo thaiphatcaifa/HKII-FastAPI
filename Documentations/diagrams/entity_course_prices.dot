@@ -1,0 +1,13 @@
+graph G { layout=neato; overlap=false; sep="+12"; graph[dpi=200,fontname="Times-Roman"]; node[fontname="Times-Roman",fontsize=12,shape=ellipse]; edge[len=1.7];
+course_prices[shape=box,style=bold,width=1.6];
+"class_id"[label=<<u>class_id</u>>];
+"unit_price"[label="unit_price"];
+"sessions"[label="sessions"];
+"materials_fee"[label="materials_fee"];
+"updated_at"[label="updated_at"];
+course_prices--"class_id";
+course_prices--"unit_price";
+course_prices--"sessions";
+course_prices--"materials_fee";
+course_prices--"updated_at";
+}

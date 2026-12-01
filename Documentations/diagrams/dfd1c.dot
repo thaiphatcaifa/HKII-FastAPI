@@ -1,10 +1,11 @@
-digraph G { rankdir=LR; graph[fontname="Times-Roman",dpi=200,nodesep=0.45,ranksep=1.0]; node[fontname="Times-Roman",fontsize=11]; edge[fontname="Times-Roman",fontsize=9];
-node[shape=box]; Admin; SP[label="Student / Parent"]; ST[label="Student / Teacher /\nAdmin"]; Gemini[label="Gemini API"]; Teacher[label="Teacher / Admin"]; SP2[label="Student / Parent"];
-node[shape=circle,width=1.3,fixedsize=true]; p8[label="8.0\nManage\nTuition"]; p9[label="9.0\nMark\nOverdue"]; p10[label="10.0\nAI Coach\nFeedback"]; p11[label="11.0\nRisk\nAlerts"]; p12[label="12.0\nAI\nReviews"];
-node[shape=record,fixedsize=false]; d7[label="{D7 | tuition_records}"]; d8[label="{D8 | coach_sessions}"]; d56[label="{D5, D6 | attendance, scores}"]; d9[label="{D9 | ai_notes}"];
-Admin->p8[label="amount, due date, payment,\nedit / delete (unpaid only)"]; p8->d7[label="unpaid / paid"]; d7->p8; p8->Admin[label="summary, .xlsx"]; p8->SP[label="tuition status"];
-Admin->p9[label="run check"]; d7->p9[label="unpaid, due < today"]; p9->d7[label="status = overdue"];
-ST->p10[label="kind, text"]; d8->p10[label="today's usage"]; p10->Gemini[label="prompt"]; Gemini->p10[label="feedback"]; p10->d8[label="session"]; p10->ST[label="scores, errors,\nprogress / 429"];
-Teacher->p11[label="class"]; d56->p11[label="rates, scores"]; p11->Teacher[label="level, reasons"]; p11->Gemini[label="numbers only"]; p11->d9[label="advice"];
-Teacher->p12[label="student, edits,\npublish"]; d56->p12[label="rates, scores"]; p12->Gemini[label="numbers only"]; Gemini->p12[label="draft"]; p12->d9[label="draft / published"]; d9->SP2[label="published only"];
+digraph G { rankdir=TB; graph[fontname="Times-Roman",dpi=200,nodesep=0.45,ranksep=1.0]; node[fontname="Times-Roman",fontsize=11]; edge[fontname="Times-Roman",fontsize=9];
+node[shape=box]; Admin; SP[label="Student / Parent"]; ST[label="Student / Teacher /\nAdmin"]; Gemini[label="Gemini API"]; Teacher[label="Teacher / Admin"]; SP2[label="Student / Parent"]; SMTP[label="Mail server\n(SMTP)"]; Bank[label="Bank feed\n(simulated)"];
+node[shape=circle,width=1.3,fixedsize=true]; p8[label="8.0\nManage\nTuition"]; p9[label="9.0\nReconcile and\nMark Overdue"]; p10[label="10.0\nAI Coach\nWriting Task 2"]; p11[label="11.0\nRisk Alerts\nand Advice"]; p12[label="12.0\nReviews and\nNotes"]; p13[label="13.0\nTeacher\nReminder"];
+node[shape=record,fixedsize=false]; d7[label="{D7 | tuition_records}"]; d10[label="{D10, D11 | course_prices, promo_codes}"]; d12[label="{D12 | payment_notices}"]; d8[label="{D8 | coach_sessions}"]; d56[label="{D5, D6 | attendance, scores}"]; d9[label="{D9 | ai_notes}"]; d13[label="{D13 | email_outbox}"]; rules[label="{R | advice_rules.json,\nwriting_task2.json}"];
+Admin->p8[label="student, class, promo code,\ndue date, payment"]; d10->p8[label="list price, percent"]; p8->d7[label="computed amount,\nunpaid / paid"]; d7->p8; p8->Admin[label="summary, .xlsx"]; p8->SP[label="tuition status"];
+Bank->d12[label="notice"]; Admin->p9[label="Scan now / 08:30 job"]; d12->p9[label="unprocessed"]; d7->p9[label="HP code, amount,\nunpaid, due < today"]; p9->d7[label="paid / overdue"]; p9->d12[label="result"];
+ST->p10[label="task, essay"]; rules->p10[label="criteria,\nband descriptors"]; d8->p10[label="today's usage"]; p10->Gemini[label="prompt"]; Gemini->p10[label="JSON bands"]; p10->d8[label="session"]; p10->ST[label="bands, errors,\nprogress / 429"];
+Teacher->p11[label="class"]; d56->p11[label="rates, scores"]; rules->p11[label="session-type rules"]; p11->Teacher[label="level, reasons,\nactions, basis"]; p11->Gemini[label="numbers + rules"]; p11->d9[label="advice"];
+Teacher->p12[label="student, own text\nor AI draft, publish"]; d56->p12[label="rates, scores"]; p12->Gemini[label="numbers only"]; Gemini->p12[label="draft"]; p12->d9[label="draft / published"]; d9->SP2[label="published only"];
+d56->p13[label="yesterday's lessons"]; rules->p13; p13->d13[label="one entry per\nclass and day"]; p13->SMTP[label="email"];
 }

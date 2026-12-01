@@ -1,0 +1,17 @@
+graph G { layout=neato; overlap=false; sep="+12"; graph[dpi=200,fontname="Times-Roman"]; node[fontname="Times-Roman",fontsize=12,shape=ellipse]; edge[len=1.7];
+payment_notices[shape=box,style=bold,width=1.6];
+"id"[label=<<u>id</u>>];
+"amount"[label="amount"];
+"content"[label="content"];
+"received_at"[label="received_at"];
+"processed_at"[label="processed_at"];
+"result"[label="result"];
+"tuition_id"[label="tuition_id"];
+payment_notices--"id";
+payment_notices--"amount";
+payment_notices--"content";
+payment_notices--"received_at";
+payment_notices--"processed_at";
+payment_notices--"result";
+payment_notices--"tuition_id";
+}

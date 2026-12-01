@@ -1,9 +1,12 @@
 digraph G { graph[dpi=200,fontname="Times-Roman",nodesep=0.4,ranksep=0.35]; node[fontname="Times-Roman",fontsize=11]; edge[fontname="Times-Roman",fontsize=10];
-st[label="Start",shape=ellipse]; in[label="User submits kind (writing/speaking) + text",shape=parallelogram];
+st[label="Start",shape=ellipse]; in[label="User chooses a Writing Task 2 task\nand submits an essay",shape=parallelogram];
 r[label="Role is student,\nteacher or admin?",shape=diamond]; e403[label="Return 403",shape=box];
+tk[label="Known task id?",shape=diamond]; e422[label="Return 400\n(unknown task)",shape=box];
 cnt[label="Count today's coach_sessions of user",shape=box]; lim[label="used >= 20?",shape=diamond]; e429[label="Return 429\n'Daily limit reached'",shape=box];
-key[label="GEMINI_API_KEY set?",shape=diamond]; g[label="Call Gemini REST API\n(JSON, timeout 30s)",shape=box]; gok[label="Valid JSON?\n(Pydantic, scores 0-10,\ndrop invented errors)",shape=diamond];
-rule[label="Rule-based estimate:\nvocabulary, coherence, development\n(no grammar score)",shape=box];
-save[label="Save coach_session\n(input, feedback, provider,\nanalysis, overall)",shape=box]; out[label="Display criteria scores, errors with\ncorrections, history, progress chart",shape=parallelogram]; en[label="End",shape=ellipse];
-st->in->r; r->e403[label="No"]; r->cnt[label="Yes"]; cnt->lim; lim->e429[label="Yes"]; lim->key[label="No"]; key->g[label="Yes"]; key->rule[label="No"]; g->gok; gok->save[label="Yes (gemini)"]; gok->rule[label="No"]; rule->save[label="provider = rules"]; save->out->en; e403->en; e429->en;
+key[label="Gemini key set?",shape=diamond]; g[label="Build request: task, criteria, band descriptors;\nessay between random fence lines\n(backup keys and models, timeout 50 s)",shape=box];
+gok[label="Valid JSON?\n(bands 4-9 per criterion,\ndrop quotes not in essay)",shape=diamond];
+rule[label="Rule-based estimate:\nTR, CC, LR between 4 and 6\n(no grammar band)",shape=box];
+ov[label="Overall band = mean of criteria,\nrounded down to the nearest 0.5",shape=box];
+save[label="Save coach_session\n(input, feedback, provider,\nanalysis, overall)",shape=box]; out[label="Display bands with evidence, errors\nwith corrections, history, progress chart",shape=parallelogram]; en[label="End",shape=ellipse];
+st->in->r; r->e403[label="No"]; r->tk[label="Yes"]; tk->e422[label="No"]; tk->cnt[label="Yes"]; cnt->lim; lim->e429[label="Yes"]; lim->key[label="No"]; key->g[label="Yes"]; key->rule[label="No"]; g->gok; gok->ov[label="Yes (gemini)"]; gok->rule[label="No"]; rule->ov[label="provider = rules"]; ov->save->out->en; e403->en; e422->en; e429->en;
 }

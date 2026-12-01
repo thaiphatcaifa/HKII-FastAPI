@@ -1,0 +1,23 @@
+graph G { layout=neato; overlap=false; sep="+12"; graph[dpi=200,fontname="Times-Roman"]; node[fontname="Times-Roman",fontsize=12,shape=ellipse]; edge[len=1.7];
+users[shape=box,style=bold,width=1.6];
+"id"[label=<<u>id</u>>];
+"username"[label="username"];
+"full_name"[label="full_name"];
+"email"[label="email"];
+"password_hash"[label="password_hash"];
+"role"[label="role"];
+"is_active"[label="is_active"];
+"failed_attempts"[label="failed_attempts"];
+"locked_until"[label="locked_until"];
+"created_at"[label="created_at"];
+users--"id";
+users--"username";
+users--"full_name";
+users--"email";
+users--"password_hash";
+users--"role";
+users--"is_active";
+users--"failed_attempts";
+users--"locked_until";
+users--"created_at";
+}

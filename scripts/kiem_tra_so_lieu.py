@@ -33,6 +33,8 @@ NGOAI_LE = [
     ("9 luồng giao diện và 90 test", "PHAN-CONG: lần chạy thử ngày 05/11/2026"),
     ("final features, 120 tests", "Documentation: mốc chốt code ngày 17/11/2026"),
     ("độ phủ test 98%, healthcheck", "PHAN-CONG: việc chốt code ngày 17/11/2026"),
+    ("145 tests, 99% coverage: 25/11", "Documentation: mốc gộp khóa và model dự phòng ngày 25/11/2026"),
+    ("52 operations are listed", "Documentation: ca kiểm thử tay chạy ngày 05/11/2026"),
 ]
 
 

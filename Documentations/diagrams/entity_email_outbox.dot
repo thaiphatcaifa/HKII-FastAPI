@@ -1,0 +1,23 @@
+graph G { layout=neato; overlap=false; sep="+12"; graph[dpi=200,fontname="Times-Roman"]; node[fontname="Times-Roman",fontsize=12,shape=ellipse]; edge[len=1.7];
+email_outbox[shape=box,style=bold,width=1.6];
+"id"[label=<<u>id</u>>];
+"class_id"[label="class_id"];
+"teacher_id"[label="teacher_id"];
+"to_email"[label="to_email"];
+"session_date"[label="session_date"];
+"subject"[label="subject"];
+"body"[label="body"];
+"status"[label="status"];
+"error"[label="error"];
+"created_at"[label="created_at"];
+email_outbox--"id";
+email_outbox--"class_id";
+email_outbox--"teacher_id";
+email_outbox--"to_email";
+email_outbox--"session_date";
+email_outbox--"subject";
+email_outbox--"body";
+email_outbox--"status";
+email_outbox--"error";
+email_outbox--"created_at";
+}

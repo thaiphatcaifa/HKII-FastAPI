@@ -1,0 +1,13 @@
+digraph G { graph[dpi=200,fontname="Times-Roman",nodesep=0.4,ranksep=0.35]; node[fontname="Times-Roman",fontsize=11]; edge[fontname="Times-Roman",fontsize=10];
+st[label="Start",shape=ellipse]; in[label="Admin chooses student, class,\noptional promo code, due date",shape=parallelogram];
+man[label="Manual amount sent?",shape=diamond]; e400[label="Return 400\n(amount is computed)",shape=box];
+pr[label="Class chosen and\nhas a price list?",shape=diamond]; e1[label="Return 400\n(no class or no price list)",shape=box];
+pc[label="Promo code active?",shape=diamond]; e2[label="Return 400\n(unknown or inactive code)",shape=box];
+calc[label="Fee = price per lesson x lessons + materials,\nminus promo percent (rounded to the dong)",shape=box];
+save[label="Save tuition record (amount, base_amount,\ndiscount_percent, promo_code), status unpaid;\ntransfer code HP<id>",shape=box];
+job[label="08:30 (Vietnam time) or Scan now:\nread unprocessed payment notices",shape=box];
+m[label="Content has HP<id> and\namount equals the fee?",shape=diamond];
+paid[label="Mark fee paid, notice = matched",shape=box]; flag[label="Flag notice: wrong amount,\nunknown code or already paid",shape=box];
+od[label="Unpaid fees past due date -> overdue",shape=box]; en[label="End",shape=ellipse];
+st->in->man; man->e400[label="Yes"]; man->pr[label="No"]; pr->e1[label="No"]; pr->pc[label="Yes"]; pc->e2[label="No"]; pc->calc[label="Yes / none"]; calc->save->job->m; m->paid[label="Yes"]; m->flag[label="No"]; paid->od; flag->od; od->en; e400->en; e1->en; e2->en;
+}

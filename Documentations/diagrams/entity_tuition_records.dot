@@ -1,0 +1,27 @@
+graph G { layout=neato; overlap=false; sep="+12"; graph[dpi=200,fontname="Times-Roman"]; node[fontname="Times-Roman",fontsize=12,shape=ellipse]; edge[len=1.7];
+tuition_records[shape=box,style=bold,width=1.6];
+"id"[label=<<u>id</u>>];
+"student_id"[label="student_id"];
+"class_id"[label="class_id"];
+"amount"[label="amount"];
+"base_amount"[label="base_amount"];
+"discount_percent"[label="discount_percent"];
+"promo_code"[label="promo_code"];
+"due_date"[label="due_date"];
+"status"[label="status"];
+"paid_at"[label="paid_at"];
+"note"[label="note"];
+"created_at"[label="created_at"];
+tuition_records--"id";
+tuition_records--"student_id";
+tuition_records--"class_id";
+tuition_records--"amount";
+tuition_records--"base_amount";
+tuition_records--"discount_percent";
+tuition_records--"promo_code";
+tuition_records--"due_date";
+tuition_records--"status";
+tuition_records--"paid_at";
+tuition_records--"note";
+tuition_records--"created_at";
+}

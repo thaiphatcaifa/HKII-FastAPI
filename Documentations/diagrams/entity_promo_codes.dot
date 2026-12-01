@@ -1,0 +1,15 @@
+graph G { layout=neato; overlap=false; sep="+12"; graph[dpi=200,fontname="Times-Roman"]; node[fontname="Times-Roman",fontsize=12,shape=ellipse]; edge[len=1.7];
+promo_codes[shape=box,style=bold,width=1.6];
+"id"[label=<<u>id</u>>];
+"code"[label="code"];
+"percent"[label="percent"];
+"description"[label="description"];
+"is_active"[label="is_active"];
+"created_at"[label="created_at"];
+promo_codes--"id";
+promo_codes--"code";
+promo_codes--"percent";
+promo_codes--"description";
+promo_codes--"is_active";
+promo_codes--"created_at";
+}
