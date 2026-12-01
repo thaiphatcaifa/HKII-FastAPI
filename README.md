@@ -37,6 +37,14 @@ cp .env.example .env        # chỉnh mật khẩu DB và SECRET_KEY
 docker compose up --build
 ```
 
+Không muốn build: dùng image đã đẩy lên Docker Hub
+([thaiphat/educenter-api](https://hub.docker.com/r/thaiphat/educenter-api),
+[thaiphat/educenter-web](https://hub.docker.com/r/thaiphat/educenter-web)):
+
+```bash
+docker compose -f docker-compose.hub.yml up -d
+```
+
 - **Giao diện web: http://localhost:8080** (React + nginx, gọi API qua `/api`)
 - API: http://localhost:8000 · Tài liệu tương tác (Swagger): http://localhost:8000/docs
 - PostgreSQL: `localhost:5433` (đổi bằng `DB_PORT`)
